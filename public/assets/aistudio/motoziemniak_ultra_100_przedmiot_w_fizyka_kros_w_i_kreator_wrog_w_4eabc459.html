@@ -1,0 +1,3876 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MotoZiemniak ULTRA: Królestwo Krosów</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #ff6b2b;
+            --primary-dark: #c9410a;
+            --gold: #facc15;
+            --gold-dark: #ca8a04;
+            --cyan: #38bdf8;
+            --green: #22c55e;
+            --red: #ef4444;
+            --purple: #a855f7;
+            --dark: #0f141c;
+            --panel: rgba(16, 22, 33, 0.90);
+            --border: rgba(255, 255, 255, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #1b2433 0%, #090c12 100%);
+            font-family: 'Fredoka', sans-serif;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100vw;
+            height: 100vh;
+            color: #f8fafc;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 1520px;
+            max-height: 920px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 0 2px rgba(255, 255, 255, 0.12);
+            background: #38bdf8;
+        }
+
+        @media (max-width: 960px) {
+            #game-wrapper {
+                max-width: 100%;
+                max-height: 100%;
+                border-radius: 0;
+                box-shadow: none;
+            }
+        }
+
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* =========================================================
+           HUD (GÓRNY INTERFEJS GRY)
+        ========================================================= */
+        #hud {
+            position: absolute;
+            top: 12px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            pointer-events: none;
+            z-index: 15;
+            flex-wrap: wrap;
+        }
+
+        .hud-col {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .hud-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .hud-pill {
+            background: var(--panel);
+            backdrop-filter: blur(10px);
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.96rem;
+            font-weight: 600;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+            pointer-events: auto;
+        }
+
+        .hearts-display {
+            display: flex;
+            gap: 2px;
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+        }
+
+        /* WSKAŹNIKI PALIWA I TURBO */
+        .gauge-wrap {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .bar-track {
+            width: 108px;
+            height: 13px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 99px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 100%;
+            border-radius: 99px;
+            transition: width 0.08s linear;
+        }
+
+        #fuel-fill {
+            background: linear-gradient(90deg, #ef4444 0%, #f59e0b 40%, #22c55e 100%);
+        }
+
+        #fuel-fill.low {
+            animation: pulseLow 0.45s infinite alternate;
+        }
+
+        @keyframes pulseLow {
+            from { filter: brightness(1); }
+            to { filter: brightness(1.65); box-shadow: 0 0 12px #ef4444; }
+        }
+
+        #jet-fill {
+            background: linear-gradient(90deg, #ff512f, #f09819, #38bdf8);
+        }
+
+        .gauge-text {
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #e2e8f0;
+            min-width: 58px;
+        }
+
+        .income-tag {
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.78rem;
+            color: #4ade80;
+            background: rgba(34, 197, 94, 0.15);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            padding: 2px 7px;
+            border-radius: 8px;
+            font-weight: 800;
+        }
+
+        /* PRZYCISKI AKCJI W HUD */
+        .btn-ui {
+            background: linear-gradient(180deg, #ff8533 0%, #ea580c 100%);
+            border: 2px solid #fed7aa;
+            color: #fff;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.94rem;
+            padding: 7px 14px;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #9a3412, 0 8px 18px rgba(0, 0, 0, 0.35);
+            transition: transform 0.09s, filter 0.12s;
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-ui:hover { filter: brightness(1.08); }
+        .btn-ui:active { transform: translateY(3px); box-shadow: 0 1px 0 #9a3412; }
+
+        .btn-purple {
+            background: linear-gradient(180deg, #c084fc 0%, #7e22ce 100%);
+            border-color: #e9d5ff;
+            box-shadow: 0 4px 0 #581c87, 0 8px 18px rgba(0, 0, 0, 0.35);
+        }
+        .btn-purple:active { box-shadow: 0 1px 0 #581c87; }
+
+        .btn-slate {
+            background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+            border-color: #94a3b8;
+            box-shadow: 0 4px 0 #0f172a, 0 8px 18px rgba(0, 0, 0, 0.35);
+        }
+        .btn-slate:active { box-shadow: 0 1px 0 #0f172a; }
+
+        .btn-green {
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+            border-color: #bbf7d0;
+            color: #052e16;
+            box-shadow: 0 4px 0 #14532d, 0 8px 18px rgba(0, 0, 0, 0.35);
+        }
+        .btn-green:active { box-shadow: 0 1px 0 #14532d; }
+
+        /* PASEK BOSS / WŁASNEGO WROGA */
+        #boss-bar-container {
+            position: absolute;
+            top: 96px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(480px, 86vw);
+            background: rgba(15, 20, 30, 0.92);
+            border: 2px solid #ef4444;
+            border-radius: 16px;
+            padding: 8px 14px;
+            z-index: 16;
+            display: none;
+            box-shadow: 0 10px 30px rgba(239, 68, 68, 0.35);
+        }
+
+        #boss-bar-container.active { display: block; }
+
+        .boss-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.92rem;
+            margin-bottom: 5px;
+            color: #fca5a5;
+            font-weight: 700;
+        }
+
+        .boss-hp-track {
+            width: 100%;
+            height: 14px;
+            background: #1e293b;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .boss-hp-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #dc2626, #f97316, #facc15);
+            transition: width 0.12s ease;
+        }
+
+        /* DOLNY PASEK POSTĘPU TRASY */
+        #track-progress {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(440px, 60vw);
+            background: rgba(15, 20, 30, 0.78);
+            border: 1.5px solid rgba(255, 255, 255, 0.18);
+            border-radius: 99px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 12;
+            pointer-events: none;
+        }
+
+        .progress-line {
+            flex: 1;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 99px;
+            position: relative;
+        }
+
+        #progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ff6b2b, #facc15);
+            border-radius: 99px;
+        }
+
+        #progress-dot {
+            position: absolute;
+            top: 50%;
+            left: 0%;
+            transform: translate(-50%, -50%);
+            font-size: 1rem;
+        }
+
+        /* POWIADOMIENIE TOAST */
+        #toast {
+            position: absolute;
+            top: 150px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-16px);
+            background: rgba(15, 23, 42, 0.94);
+            border: 2px solid var(--gold);
+            color: #fff;
+            padding: 9px 20px;
+            border-radius: 99px;
+            font-size: 0.98rem;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.24s ease;
+            z-index: 60;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+            white-space: nowrap;
+            max-width: 92vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* =========================================================
+           MODALE (SKLEP 100 PRZEDMIOTÓW, KREATOR WROGA, MENU)
+        ========================================================= */
+        .overlay-modal {
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 13, 21, 0.85);
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 16px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+        }
+
+        .overlay-modal.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: linear-gradient(165deg, #1e2532 0%, #111620 100%);
+            border: 2px solid rgba(255, 255, 255, 0.16);
+            border-radius: 24px;
+            width: 100%;
+            max-width: 1080px;
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 14px 20px;
+            background: rgba(0, 0, 0, 0.35);
+            border-bottom: 1.5px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .modal-header h2 {
+            font-size: 1.45rem;
+            color: var(--gold);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* PASEK KATEGORII I WYSZUKIWARKI SKLEPU */
+        .shop-toolbar {
+            padding: 12px 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .shop-top-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .shop-search {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1.5px solid rgba(255, 255, 255, 0.18);
+            border-radius: 12px;
+            padding: 7px 13px;
+            color: #fff;
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.9rem;
+            outline: none;
+            min-width: 210px;
+            flex: 1;
+            max-width: 300px;
+        }
+
+        .shop-search:focus {
+            border-color: var(--gold);
+        }
+
+        .shop-tabs {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+        }
+
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(255, 255, 255, 0.12);
+            color: #cbd5e1;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            font-size: 0.82rem;
+            padding: 6px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+
+        .tab-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+        .tab-btn.active {
+            background: var(--gold);
+            color: #18181b;
+            border-color: #fef08a;
+        }
+
+        .shop-grid {
+            padding: 16px 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 12px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .shop-item {
+            background: rgba(255, 255, 255, 0.045);
+            border: 1.5px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.14s, border-color 0.14s;
+            position: relative;
+        }
+
+        .shop-item:hover {
+            transform: translateY(-2px);
+            border-color: rgba(250, 204, 21, 0.5);
+        }
+
+        .shop-item.owned {
+            border-color: rgba(34, 197, 94, 0.6);
+            background: rgba(34, 197, 94, 0.08);
+        }
+
+        .item-num {
+            position: absolute;
+            top: 8px;
+            right: 10px;
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.72rem;
+            color: #64748b;
+            font-weight: 800;
+        }
+
+        .item-top {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 7px;
+            padding-right: 26px;
+        }
+
+        .item-icon {
+            font-size: 1.75rem;
+            background: rgba(0, 0, 0, 0.4);
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .item-title {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: #f8fafc;
+            line-height: 1.2;
+        }
+
+        .item-cat {
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.72rem;
+            color: #94a3b8;
+            font-weight: 700;
+        }
+
+        .item-desc {
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.8rem;
+            color: #cbd5e1;
+            margin-bottom: 10px;
+            line-height: 1.35;
+        }
+
+        .btn-buy {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: none;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+            color: #1c1917;
+            box-shadow: 0 3px 0 #a16207;
+            transition: transform 0.08s;
+        }
+
+        .btn-buy:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #a16207; }
+        .btn-buy:disabled {
+            background: #273244;
+            color: #64748b;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+        .btn-buy.owned-btn {
+            background: #22c55e;
+            color: #052e16;
+            box-shadow: 0 3px 0 #15803d;
+        }
+        .btn-buy.equip-btn {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            color: #fff;
+            box-shadow: 0 3px 0 #075985;
+            cursor: pointer;
+        }
+
+        /* =========================================================
+           KREATOR WROGA (ZŁÓŻ WROGA)
+        ========================================================= */
+        .builder-layout {
+            display: grid;
+            grid-template-columns: 310px 1fr;
+            gap: 18px;
+            padding: 18px 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        @media (max-width: 780px) {
+            .builder-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .builder-preview-panel {
+            background: rgba(0, 0, 0, 0.38);
+            border: 1.5px solid rgba(255, 255, 255, 0.12);
+            border-radius: 18px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        #enemyPreviewCanvas {
+            width: 100%;
+            height: 210px;
+            border-radius: 14px;
+            background: radial-gradient(circle at center, #283548 0%, #10151f 100%);
+            border: 1.5px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .stat-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.85rem;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.06);
+            padding: 7px 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-box strong {
+            display: block;
+            font-size: 1.05rem;
+            color: var(--gold);
+        }
+
+        .builder-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .opt-group label {
+            display: block;
+            font-size: 0.9rem;
+            color: #94a3b8;
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+
+        .opt-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .opt-pill {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(255, 255, 255, 0.14);
+            color: #e2e8f0;
+            padding: 6px 11px;
+            border-radius: 10px;
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.84rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .opt-pill:hover { background: rgba(255, 255, 255, 0.14); }
+        .opt-pill.selected {
+            background: rgba(168, 85, 247, 0.35);
+            border-color: #c084fc;
+            color: #fff;
+            box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);
+        }
+
+        .color-swatch {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2.5px solid rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: transform 0.12s;
+        }
+        .color-swatch.selected {
+            transform: scale(1.18);
+            border-color: #fff;
+            box-shadow: 0 0 10px #fff;
+        }
+
+        /* STEROWANIE DOTYKOWE */
+        #touch-controls {
+            position: absolute;
+            bottom: 54px;
+            left: 14px;
+            right: 14px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: none;
+            z-index: 22;
+        }
+
+        @media (pointer: coarse), (max-width: 920px) {
+            #touch-controls { display: flex; }
+        }
+
+        .touch-cluster {
+            display: flex;
+            gap: 9px;
+            pointer-events: auto;
+        }
+
+        .touch-btn {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            background: rgba(15, 20, 30, 0.68);
+            backdrop-filter: blur(6px);
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            color: #fff;
+            font-size: 1.35rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        .touch-btn.pressed {
+            background: rgba(255, 107, 43, 0.9);
+            transform: scale(0.92);
+        }
+
+        /* EKRAN POWITALNY */
+        .hero-card {
+            max-width: 620px;
+            text-align: center;
+            padding: 30px 26px;
+        }
+
+        .hero-title {
+            font-size: 2.35rem;
+            color: var(--gold);
+            text-shadow: 0 4px 0 #9a3412, 0 10px 25px rgba(0, 0, 0, 0.65);
+            line-height: 1.1;
+            margin-bottom: 10px;
+        }
+
+        .controls-box {
+            background: rgba(0, 0, 0, 0.36);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 13px 16px;
+            margin: 16px 0 22px;
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.9rem;
+            color: #e2e8f0;
+            line-height: 1.65;
+            text-align: left;
+        }
+
+        .key-cap {
+            display: inline-block;
+            background: #334155;
+            border: 1px solid #64748b;
+            border-bottom-width: 3px;
+            border-radius: 6px;
+            padding: 1px 6px;
+            font-weight: 800;
+            color: #fff;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+        <div class="hud-col">
+            <div class="hud-row">
+                <div class="hud-pill">
+                    <div class="hearts-display" id="hud-hearts">❤️❤️❤️</div>
+                    <span id="hud-shield-badge" style="display:none;color:#38bdf8;font-size:0.9rem;">🛡️<span id="hud-shield-val">0</span></span>
+                </div>
+                <div class="hud-pill" style="color: #facc15;">
+                    <span>🪙</span>
+                    <span id="hud-coins">50</span>
+                    <span class="income-tag" id="hud-income" style="display:none;">+0/s</span>
+                </div>
+                <div class="hud-pill">
+                    <span>⛽</span>
+                    <div class="gauge-wrap">
+                        <div class="bar-track"><div class="bar-fill" id="fuel-fill"></div></div>
+                        <span class="gauge-text" id="fuel-text">20 / 20 L</span>
+                    </div>
+                </div>
+                <div class="hud-pill" id="jet-hud" style="display:none;">
+                    <span>🚀</span>
+                    <div class="bar-track" style="width:74px;"><div class="bar-fill" id="jet-fill"></div></div>
+                </div>
+            </div>
+            <div class="hud-row">
+                <div class="hud-pill" style="font-size:0.84rem; padding:4px 11px; color:#cbd5e1;">
+                    <span>🏁 Poz. <strong id="hud-level" style="color:#fff;">1</strong></span>
+                    <span style="opacity:0.4;">|</span>
+                    <span id="hud-biome" style="color:#4ade80;">Słoneczna Dolina</span>
+                    <span style="opacity:0.4;">|</span>
+                    <span>⚡ <strong id="hud-speed" style="color:#38bdf8;">0</strong> km/h</span>
+                    <span style="opacity:0.4;">|</span>
+                    <span>🛒 <strong id="hud-owned" style="color:#facc15;">0</strong>/100</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="hud-row">
+            <button class="btn-ui" id="btn-open-shop">🛒 Sklep 100 <span style="font-size:0.76rem;opacity:0.85;">[B]</span></button>
+            <button class="btn-ui btn-purple" id="btn-open-builder">👾 Złóż Wroga <span style="font-size:0.76rem;opacity:0.85;">[V]</span></button>
+            <button class="btn-ui btn-slate" id="btn-sound" title="Dźwięk">🔊</button>
+        </div>
+    </div>
+
+    <!-- PASEK ŻYCIA WŁASNEGO WROGA / BOSSA -->
+    <div id="boss-bar-container">
+        <div class="boss-header">
+            <span id="boss-name">👾 Złożony Wróg</span>
+            <span id="boss-hp-text">100 / 100 HP</span>
+        </div>
+        <div class="boss-hp-track">
+            <div class="boss-hp-fill" id="boss-hp-fill"></div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast">Komunikat</div>
+
+    <!-- PASEK POSTĘPU TRASY -->
+    <div id="track-progress">
+        <span style="font-size:0.85rem;">🏍️</span>
+        <div class="progress-line">
+            <div id="progress-fill"></div>
+            <div id="progress-dot">🥔</div>
+        </div>
+        <span style="font-size:0.9rem;">🏁</span>
+    </div>
+
+    <!-- STEROWANIE DOTYKOWE -->
+    <div id="touch-controls">
+        <div class="touch-cluster">
+            <button class="touch-btn" id="t-left">◀</button>
+            <button class="touch-btn" id="t-right">▶</button>
+            <button class="touch-btn" id="t-turbo" style="border-color:#f59e0b;">🔥</button>
+        </div>
+        <div class="touch-cluster">
+            <button class="touch-btn" id="t-bomb" style="border-color:#a855f7;">💣</button>
+            <button class="touch-btn" id="t-attack" style="border-color:#ef4444;">⚔️</button>
+            <button class="touch-btn" id="t-jump" style="width:68px;height:68px;border-color:#38bdf8;">⬆️</button>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL SKLEPU (100 PRZEDMIOTÓW + PIT-STOP)
+    ========================================================= -->
+    <div class="overlay-modal" id="shop-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>🛒 Mega Warsztat MotoZiemniaka (<span id="shop-count-label">0</span>/100)</h2>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <div class="hud-pill" style="color:#facc15;margin:0;">
+                        <span>🪙</span><strong id="shop-coins">0</strong>
+                    </div>
+                    <button class="btn-ui btn-green" id="btn-quick-fuel" style="font-size:0.84rem;padding:6px 11px;">⛽ Zatankuj Bak (10 🪙)</button>
+                    <button class="btn-ui" id="btn-quick-heal" style="font-size:0.84rem;padding:6px 11px;">❤️ +1 HP (15 🪙)</button>
+                    <button class="btn-ui btn-slate" id="btn-close-shop">✖ Wróć</button>
+                </div>
+            </div>
+
+            <div class="shop-toolbar">
+                <div class="shop-top-controls">
+                    <input type="text" id="shop-search" class="shop-search" placeholder="🔍 Szukaj wśród 100 przedmiotów...">
+                    <div style="font-family:'Nunito',sans-serif;font-size:0.84rem;color:#94a3b8;">
+                        Dochód pasywny: <strong id="shop-passive-rate" style="color:#4ade80;">0 🪙/s</strong> &nbsp;|&nbsp;
+                        Mnożnik monet: <strong id="shop-coin-mult" style="color:#facc15;">x1.0</strong>
+                    </div>
+                </div>
+                <div class="shop-tabs" id="shop-tabs"></div>
+            </div>
+
+            <div class="shop-grid" id="shop-grid"></div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL KREATORA WROGA (ZŁÓŻ WROGA)
+    ========================================================= -->
+    <div class="overlay-modal" id="builder-modal">
+        <div class="modal-card" style="max-width: 920px;">
+            <div class="modal-header">
+                <h2>👾 Laboratorium: Złóż Własnego Wroga!</h2>
+                <button class="btn-ui btn-slate" id="btn-close-builder">✖ Zamknij</button>
+            </div>
+            <div class="builder-layout">
+                <div class="builder-preview-panel">
+                    <canvas id="enemyPreviewCanvas" width="280" height="210"></canvas>
+                    <div style="width:100%;display:flex;gap:6px;">
+                        <input type="text" id="enemy-name-input" class="shop-search" style="max-width:none;width:100%;" value="Mroczny Grzybo-Bot" maxlength="26">
+                        <button class="btn-ui btn-slate" id="btn-rand-name" title="Losuj nazwę" style="padding:6px 10px;">🎲</button>
+                    </div>
+                    <div class="stat-grid">
+                        <div class="stat-box">❤️ Zdrowie<strong id="prev-hp">60</strong></div>
+                        <div class="stat-box">⚡ Prędkość<strong id="prev-spd">2.4</strong></div>
+                        <div class="stat-box">💥 Obrażenia<strong id="prev-dmg">1</strong></div>
+                        <div class="stat-box">🏆 Nagroda<strong id="prev-bounty" style="color:#4ade80;">+45 🪙</strong></div>
+                    </div>
+                    <button class="btn-ui btn-purple" id="btn-spawn-custom" style="width:100%;justify-content:center;font-size:1.05rem;padding:11px;">
+                        ⚔️ WYPUSZCZAM GO NA TRASĘ!
+                    </button>
+                </div>
+
+                <div class="builder-options">
+                    <div class="opt-group">
+                        <label>1. Korpus (Rodzaj Wroga)</label>
+                        <div class="opt-pills" id="opt-body"></div>
+                    </div>
+                    <div class="opt-group">
+                        <label>2. Pancerz i Nakrycie Głowy</label>
+                        <div class="opt-pills" id="opt-armor"></div>
+                    </div>
+                    <div class="opt-group">
+                        <label>3. Broń Wroga</label>
+                        <div class="opt-pills" id="opt-weapon"></div>
+                    </div>
+                    <div class="opt-group">
+                        <label>4. Napęd / Sposób Poruszania</label>
+                        <div class="opt-pills" id="opt-move"></div>
+                    </div>
+                    <div class="opt-group">
+                        <label>5. Rozmiar i Poziom Mocy</label>
+                        <div class="opt-pills" id="opt-size"></div>
+                    </div>
+                    <div class="opt-group">
+                        <label>6. Kolor Pancerza</label>
+                        <div class="opt-pills" id="opt-color"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EKRAN STARTOWY / PRZEGRANEJ -->
+    <div class="overlay-modal open" id="start-modal">
+        <div class="modal-card hero-card">
+            <div style="font-size:3.6rem;margin-bottom:4px;">🥔🏍️🔥</div>
+            <h1 class="hero-title" id="start-title">MotoZiemniak ULTRA:<br>Królestwo Krosów</h1>
+            <p id="start-desc" style="color:#cbd5e1;font-family:'Nunito',sans-serif;font-size:0.98rem;line-height:1.45;">
+                Realistyczna fizyka dwukołowego crossa na falistym terenie, <strong>100 unikalnych przedmiotów</strong> w sklepie z pasywnym zarabianiem, zarządzanie <strong>paliwem</strong> oraz <strong>Kreator Wrogów</strong>!
+            </p>
+            <div class="controls-box">
+                <div><span class="key-cap">D</span> / <span class="key-cap">▶</span> Gaz (w locie: obrót w przód) &nbsp;|&nbsp; <span class="key-cap">A</span> / <span class="key-cap">◀</span> Hamulec / Backflip 🤸</div>
+                <div><span class="key-cap">W</span> / <span class="key-cap">▲</span> / <span class="key-cap">SPACJA</span> Skok (Przytrzymaj w locie: <strong>Jetpack 🚀</strong>)</div>
+                <div><span class="key-cap">X</span> / <span class="key-cap">F</span> Atak Bronią ⚔️ &nbsp;|&nbsp; <span class="key-cap">SHIFT</span> Nitro 🔥 &nbsp;|&nbsp; <span class="key-cap">C</span> Bomba 💣</div>
+                <div><span class="key-cap">B</span> Sklep (100 przedmiotów) 🛒 &nbsp;|&nbsp; <span class="key-cap">V</span> Złóż Wroga 👾</div>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                <button class="btn-ui" id="btn-start-game" style="font-size:1.18rem;padding:12px 28px;">🏁 ODPAL SILNIK!</button>
+                <button class="btn-ui btn-slate" id="btn-reset-save" style="font-size:0.9rem;padding:10px 16px;display:none;">🗑️ Nowy Zapis</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * MOTOZIEMNIAK ULTRA: KRÓLESTWO KROSÓW
+ * - Dwukołowa fizyka zawieszenia na falistym terenie + skocznie + platformy Mario
+ * - 100 unikalnych przedmiotów w Sklepie + biznesy zarabiające co sekundę
+ * - System paliwa z kanistrami, rezerwą i tankowaniem
+ * - Kreator Wrogów z podglądem na żywo i walką z bossami na trasie
+ * - Proceduralny syntezator dźwięku Web Audio API
+ * ============================================================================
+ */
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// --- POLYFILL DLA roundRect W STARSZYCH PRZEGLĄDARKACH ---
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+        const rad = typeof r === 'number' ? r : (Array.isArray(r) ? r[0] : 0);
+        this.beginPath();
+        this.moveTo(x + rad, y);
+        this.lineTo(x + w - rad, y);
+        this.quadraticCurveTo(x + w, y, x + w, y + rad);
+        this.lineTo(x + w, y + h - rad);
+        this.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        this.lineTo(x + rad, y + h);
+        this.quadraticCurveTo(x, y + h, x, y + h - rad);
+        this.lineTo(x, y + rad);
+        this.quadraticCurveTo(x, y, x + rad, y);
+        this.closePath();
+    };
+}
+
+// ============================================================================
+// 1. SYSTEM DŹWIĘKOWY (WEB AUDIO API)
+// ============================================================================
+class SoundSystem {
+    constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.engineOsc = null;
+        this.engineGain = null;
+    }
+    init() {
+        try {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioCtx();
+            }
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+            if (!this.engineOsc && this.ctx) {
+                this.engineOsc = this.ctx.createOscillator();
+                this.engineGain = this.ctx.createGain();
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 340;
+                this.engineOsc.type = 'sawtooth';
+                this.engineOsc.frequency.value = 48;
+                this.engineGain.gain.value = 0.0;
+                this.engineOsc.connect(filter);
+                filter.connect(this.engineGain);
+                this.engineGain.connect(this.ctx.destination);
+                this.engineOsc.start();
+            }
+        } catch (e) {}
+    }
+    updateEngine(speedRatio, active, hasFuel) {
+        if (!this.engineOsc || !this.engineGain || !this.ctx) return;
+        const targetGain = (this.enabled && active && state.running && !state.paused) ? (hasFuel ? 0.032 + speedRatio * 0.03 : 0.012) : 0;
+        const targetFreq = hasFuel ? (44 + speedRatio * 95) : (32 + Math.sin(state.time * 12) * 8);
+        this.engineGain.gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.06);
+        this.engineOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.06);
+    }
+    tone(freq, type, dur, vol = 0.12, endFreq = null) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), this.ctx.currentTime + dur);
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + dur);
+        } catch (e) {}
+    }
+    jump() { this.tone(210, 'sine', 0.2, 0.14, 540); }
+    coin() {
+        this.tone(987, 'sine', 0.07, 0.11);
+        setTimeout(() => this.tone(1318, 'sine', 0.15, 0.11), 55);
+    }
+    fuel() {
+        this.tone(280, 'triangle', 0.1, 0.13, 440);
+        setTimeout(() => this.tone(440, 'triangle', 0.14, 0.13, 660), 90);
+    }
+    sword() { this.tone(520, 'triangle', 0.13, 0.14, 120); }
+    laser() { this.tone(880, 'sawtooth', 0.11, 0.09, 220); }
+    boom() { this.tone(110, 'sawtooth', 0.35, 0.2, 28); }
+    stomp() { this.tone(300, 'square', 0.13, 0.12, 95); }
+    hit() { this.tone(140, 'sawtooth', 0.25, 0.17, 45); }
+    stunt() {
+        [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 'triangle', 0.16, 0.13), i * 65));
+    }
+    buy() {
+        this.tone(587, 'triangle', 0.08, 0.13);
+        setTimeout(() => this.tone(880, 'triangle', 0.16, 0.13), 75);
+    }
+    bossSpawn() {
+        this.tone(160, 'sawtooth', 0.45, 0.18, 65);
+        setTimeout(() => this.tone(120, 'square', 0.4, 0.15, 55), 180);
+    }
+    win() {
+        [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => this.tone(f, 'triangle', 0.22, 0.15), i * 95));
+    }
+}
+const sfx = new SoundSystem();
+
+// ============================================================================
+// 2. BIOMY I MOTYWY POZIOMÓW
+// ============================================================================
+const BIOMES = [
+    { name: 'Słoneczna Dolina', skyTop: '#2563eb', skyMid: '#60a5fa', skyBot: '#fef08a', hill1: '#2e8b57', hill2: '#3da35d', dirt: '#78350f', dirtAlt: '#92400e', top: '#22c55e', topBorder: '#15803d', sun: '#fde047', pitColor: '#0284c7' },
+    { name: 'Pustynny Kanion', skyTop: '#ea580c', skyMid: '#fb923c', skyBot: '#fde68a', hill1: '#b45309', hill2: '#d97706', dirt: '#9a3412', dirtAlt: '#c2410c', top: '#f59e0b', topBorder: '#b45309', sun: '#fef08a', pitColor: '#7c2d12' },
+    { name: 'Lodowe Szczyty', skyTop: '#0f172a', skyMid: '#1d4ed8', skyBot: '#bae6fd', hill1: '#334155', hill2: '#475569', dirt: '#334155', dirtAlt: '#475569', top: '#f1f5f9', topBorder: '#93c5fd', sun: '#e0f2fe', pitColor: '#0369a1' },
+    { name: 'Wulkaniczna Grań', skyTop: '#18181b', skyMid: '#7f1d1d', skyBot: '#f97316', hill1: '#27272a', hill2: '#3f3f46', dirt: '#27272a', dirtAlt: '#3f3f46', top: '#52525b', topBorder: '#ef4444', sun: '#fb923c', pitColor: '#ef4444' },
+    { name: 'Neonowa Metropolia', skyTop: '#09090b', skyMid: '#312e81', skyBot: '#701a75', hill1: '#1e1b4b', hill2: '#312e81', dirt: '#1e293b', dirtAlt: '#334155', top: '#06b6d4', topBorder: '#ec4899', sun: '#f472b6', pitColor: '#9333ea' }
+];
+
+// ============================================================================
+// 3. KATEGORIE I KATALOG DOKŁADNIE 100 PRZEDMIOTÓW W SKLEPIE
+// ============================================================================
+const SHOP_CATEGORIES = [
+    { id: 'all', name: 'Wszystkie (100)' },
+    { id: 'engine', name: '🔥 Silnik i Paliwo (15)' },
+    { id: 'physics', name: '🚀 Zawieszenie i Lot (15)' },
+    { id: 'weapons', name: '⚔️ Broń i Walka (15)' },
+    { id: 'defense', name: '🛡️ Obrona i HP (15)' },
+    { id: 'economy', name: '💰 Zarabianie (15)' },
+    { id: 'gadgets', name: '🤖 Gadżety i Drony (10)' },
+    { id: 'style', name: '🎨 Wygląd i Kaski (15)' }
+];
+
+const SHOP_ITEMS = [
+    // --- 1. SILNIK I PALIWO (15) ---
+    { id: 'eng1', cat: 'engine', icon: '🏍️', name: 'Cylinder 125cc Sport', price: 25, desc: '+10% prędkości i momentu obrotowego crossa.', stats: { speed: 0.7, accel: 0.06 } },
+    { id: 'eng2', cat: 'engine', icon: '⚙️', name: 'Silnik 250cc 2-Suw', price: 65, desc: '+14% mocy na podjazdach i wyższa prędkość.', stats: { speed: 1.0, accel: 0.08 } },
+    { id: 'eng3', cat: 'engine', icon: '🔥', name: 'Bestia 450cc Cross Pro', price: 140, desc: 'Profesjonalna jednostka wyścigowa MXGP.', stats: { speed: 1.3, accel: 0.1 } },
+    { id: 'eng4', cat: 'engine', icon: '⚡', name: 'Silnik 650cc V-Twin', price: 290, desc: 'Potężne przyspieszenie i ryk wydechu.', stats: { speed: 1.6, accel: 0.12 } },
+    { id: 'eng5', cat: 'engine', icon: '☢️', name: 'Reaktor Plazmowy 1000cc', price: 650, desc: 'Kosmiczna moc napędu! Łatwo pokonujesz strome góry.', stats: { speed: 2.2, accel: 0.16 } },
+    { id: 'tank1', cat: 'engine', icon: '⛽', name: 'Bak Powiększony +15L', price: 20, desc: 'Zwiększa pojemność zbiornika paliwa o 15 litrów.', stats: { maxFuel: 15 } },
+    { id: 'tank2', cat: 'engine', icon: '🛢️', name: 'Bak Rajdowy +25L', price: 55, desc: 'Dłuższe wyprawy bez tankowania (+25L).', stats: { maxFuel: 25 } },
+    { id: 'tank3', cat: 'engine', icon: '🔋', name: 'Bak Tytanowy +40L', price: 130, desc: 'Ogromny zapas mieszanki rajdowej (+40L).', stats: { maxFuel: 40 } },
+    { id: 'tank4', cat: 'engine', icon: '🧪', name: 'Zbiornik Kwantowy +70L', price: 280, desc: 'Kompresuje paliwo w nanokapsułach (+70L).', stats: { maxFuel: 70 } },
+    { id: 'tank5', cat: 'engine', icon: '🌌', name: 'Ogniwo Ciemnej Materii +120L', price: 580, desc: 'Prawie niewyczerpalny zbiornik na ekstremalne trasy.', stats: { maxFuel: 120 } },
+    { id: 'eco1', cat: 'engine', icon: '🔧', name: 'Ekonomiczny Gaźnik', price: 30, desc: 'Zmniejsza zużycie paliwa o 12%.', stats: { fuelEff: 0.12 } },
+    { id: 'eco2', cat: 'engine', icon: '💉', name: 'Cyfrowy Wtrysk Paliwa', price: 85, desc: 'Zmniejsza zużycie paliwa o kolejne 16%.', stats: { fuelEff: 0.16 } },
+    { id: 'eco3', cat: 'engine', icon: '🌿', name: 'Biopaliwo Ziemniaczane', price: 170, desc: 'Spalanie mniejsze o 20% + większy zysk z kanistrów.', stats: { fuelEff: 0.20 } },
+    { id: 'eco4', cat: 'engine', icon: '♻️', name: 'Odzysk Energii KERS', price: 310, desc: 'Hamowanie i lądowania powoli regenerują paliwo.', stats: { fuelRegen: 0.45 } },
+    { id: 'eco5', cat: 'engine', icon: '☀️', name: 'Panel Słoneczny na Kasku', price: 540, desc: 'Stała regeneracja paliwa podczas jazdy (+1.2 L/s)!', stats: { fuelRegen: 1.2 } },
+
+    // --- 2. ZAWIESZENIE, SKOK I LOT (15) ---
+    { id: 'sus1', cat: 'physics', icon: '🌀', name: 'Sprężyny Sportowe', price: 30, desc: 'Lepsze tłumienie wybojów i miękkie lądowania.', stats: { jump: 0.9, grip: 0.12 } },
+    { id: 'sus2', cat: 'physics', icon: '🔩', name: 'Amortyzatory Gazowe', price: 80, desc: 'Zwiększa przyczepność opon na stromych górkach.', stats: { jump: 1.1, grip: 0.18 } },
+    { id: 'sus3', cat: 'physics', icon: '💧', name: 'Hydro-Zawieszenie MX', price: 180, desc: 'Profesjonalna stabilizacja crossa po wysokich lotach.', stats: { jump: 1.3, grip: 0.22 } },
+    { id: 'sus4', cat: 'physics', icon: '🧲', name: 'Zawieszenie Magnetyczne', price: 420, desc: 'Idealna amortyzacja i kosmiczna przyczepność.', stats: { jump: 1.6, grip: 0.28 } },
+    { id: 'jmp1', cat: 'physics', icon: '🦘', name: 'Podwójny Skok (Double Jump)', price: 55, desc: 'Pozwala odbić się drugi raz w powietrzu!', stats: { extraJumps: 1 } },
+    { id: 'jmp2', cat: 'physics', icon: '🐇', name: 'Potrójny Skok (Triple Jump)', price: 195, desc: 'Dodaje trzeci skok w powietrzu!', stats: { extraJumps: 1 } },
+    { id: 'jmp3', cat: 'physics', icon: '🛞', name: 'Opony z Kostką Super-Grip', price: 110, desc: 'Mniejsze poślizgi i wyższe wybicie ze skoczni.', stats: { jump: 1.2, accel: 0.08 } },
+    { id: 'jet1', cat: 'physics', icon: '🚀', name: 'Jetpack Mini', price: 65, desc: 'Przytrzymaj SPACJĘ w locie, aby unosić się w górę!', stats: { jetpack: 1, jetFuel: 80 } },
+    { id: 'jet2', cat: 'physics', icon: '🛸', name: 'Jetpack Pro 2.0', price: 160, desc: 'Silniejszy ciąg i +50 pojemności zbiornika jetpacka.', stats: { jetpack: 1, jetFuel: 50 } },
+    { id: 'jet3', cat: 'physics', icon: '✈️', name: 'Podwójne Turbiny Odrzutowe', price: 340, desc: 'Szybkie wznoszenie nad całymi przepaściami!', stats: { jetpack: 1.2, jetFuel: 70 } },
+    { id: 'jet4', cat: 'physics', icon: '🌠', name: 'Silnik Rakietowy Phoenix', price: 720, desc: 'Potężny lot rakietowy z płonącym ogonem.', stats: { jetpack: 1.5, jetFuel: 120 } },
+    { id: 'air1', cat: 'physics', icon: '🦅', name: 'Skrzydła Szybowca', price: 95, desc: 'Zmniejsza grawitację o 12% — dłuższe skoki!', stats: { gravMod: -0.06 } },
+    { id: 'air2', cat: 'physics', icon: '🧭', name: 'Żyroskop Kaskaderski', price: 135, desc: 'Szybsze obroty w locie (łatwiejsze Backflipy za monety!).', stats: { airRot: 0.015 } },
+    { id: 'air3', cat: 'physics', icon: '🪶', name: 'Moduł Antygrawitacji Mk1', price: 290, desc: 'Lekka, księżycowa fizyka skoków.', stats: { gravMod: -0.07 } },
+    { id: 'air4', cat: 'physics', icon: '🪐', name: 'Moduł Antygrawitacji Mk2', price: 560, desc: 'Prawie unoszący się cross + błyskawiczne flipy!', stats: { gravMod: -0.06, airRot: 0.018 } },
+
+    // --- 3. BROŃ I WALKA (15) ---
+    { id: 'wpn1', cat: 'weapons', icon: '🗡️', name: 'Drewniany Miecz Treningowy', price: 20, desc: 'Odblokowuje atak mieczem [X/F]. Zadaje 18 obr.', stats: { meleeDmg: 18, swordReach: 55, swordColor: '#d97706' } },
+    { id: 'wpn2', cat: 'weapons', icon: '⚔️', name: 'Stalowa Katana Samuraja', price: 75, desc: 'Szybkie, ostre cięcie (+24 obrażeń, dłuższy zasięg).', stats: { meleeDmg: 24, swordReach: 14, swordColor: '#e2e8f0' } },
+    { id: 'wpn3', cat: 'weapons', icon: '⚡', name: 'Plazmowy Miecz Świetlny', price: 185, desc: 'Świecąca klinga plazmowa (+38 obrażeń).', stats: { meleeDmg: 38, swordReach: 16, swordColor: '#38bdf8' } },
+    { id: 'wpn4', cat: 'weapons', icon: '🪓', name: 'Ognisty Topór Wikinga', price: 360, desc: 'Miażdżąca siła w walce z bossami (+55 obrażeń).', stats: { meleeDmg: 55, swordReach: 12, swordColor: '#f97316' } },
+    { id: 'wpn5', cat: 'weapons', icon: '🔱', name: 'Kosmiczna Kosa Zagłady', price: 760, desc: 'Legendarna broń z potężnym zasięgiem (+95 obr.).', stats: { meleeDmg: 95, swordReach: 22, swordColor: '#c084fc' } },
+    { id: 'rng1', cat: 'weapons', icon: '🥔', name: 'Proca Ziemniaczana', price: 50, desc: 'Przy ataku [X/F] wystrzeliwuje dodatkowo pocisk!', stats: { rangedTier: 1, rangedDmg: 16 } },
+    { id: 'rng2', cat: 'weapons', icon: '🍟', name: 'Miotacz Gorących Frytek', price: 130, desc: 'Strzela szybką serią gorących frytek (+22 obr.).', stats: { rangedTier: 2, rangedDmg: 22 } },
+    { id: 'rng3', cat: 'weapons', icon: '🔫', name: 'Działko Plazmowe', price: 270, desc: 'Przebijające wiązki plazmy (+35 obr.).', stats: { rangedTier: 3, rangedDmg: 35 } },
+    { id: 'rng4', cat: 'weapons', icon: '🧨', name: 'Wyrzutnia Mini-Rakiet', price: 490, desc: 'Wybuchowe rakiety zadające obrażenia obszarowe (+60 obr.).', stats: { rangedTier: 4, rangedDmg: 60 } },
+    { id: 'rng5', cat: 'weapons', icon: '☄️', name: 'Laser Orbitalny Alfa', price: 890, desc: 'Potężny promień niszczący każdego złożonego bossa (+110 obr.).', stats: { rangedTier: 5, rangedDmg: 110 } },
+    { id: 'cmb1', cat: 'weapons', icon: '💨', name: 'Rękawice Szybkiego Cięcia', price: 90, desc: 'Skraca czas odnowienia ataku bronią o 30%.', stats: { attackSpeed: 0.3 } },
+    { id: 'cmb2', cat: 'weapons', icon: '🎯', name: 'Sokole Oko (Krytyki)', price: 160, desc: '25% szans na trafienie krytyczne za podwójne obrażenia!', stats: { critChance: 0.25 } },
+    { id: 'cmb3', cat: 'weapons', icon: '🧛', name: 'Amulet Wampiryzmu', price: 320, desc: 'Pokonanie 5 wrogów odnawia 1 serce zdrowia.', stats: { vampirism: 1 } },
+    { id: 'cmb4', cat: 'weapons', icon: '💥', name: 'Zderzak z Kolcami', price: 145, desc: 'Szybkie wjechanie w wroga taranuje go i zadaje obrażenia!', stats: { ramDamage: 30 } },
+    { id: 'cmb5', cat: 'weapons', icon: '🌪️', name: 'Fala Uderzeniowa Lądowania', price: 260, desc: 'Mocne lądowanie z wysoka ogłusza i rani wrogów obok.', stats: { slamWave: 35 } },
+
+    // --- 4. OBRONA, ŻYCIA I TARCZE (15) ---
+    { id: 'hp1', cat: 'defense', icon: '❤️', name: 'Serce Witalności I', price: 35, desc: '+1 Maksymalne HP i pełne uleczenie.', stats: { maxHp: 1 } },
+    { id: 'hp2', cat: 'defense', icon: '💖', name: 'Serce Witalności II', price: 85, desc: '+1 Maksymalne HP i pełne uleczenie.', stats: { maxHp: 1 } },
+    { id: 'hp3', cat: 'defense', icon: '💗', name: 'Serce Witalności III', price: 170, desc: '+1 Maksymalne HP i pełne uleczenie.', stats: { maxHp: 1 } },
+    { id: 'hp4', cat: 'defense', icon: '💝', name: 'Złote Serce Mistrza', price: 340, desc: '+2 Maksymalnego HP!', stats: { maxHp: 2 } },
+    { id: 'hp5', cat: 'defense', icon: '💎', name: 'Kryształowe Serce Tytana', price: 680, desc: '+2 Maksymalnego HP!', stats: { maxHp: 2 } },
+    { id: 'shd1', cat: 'defense', icon: '🪵', name: 'Tarcza Dębowa (+1)', price: 40, desc: 'Blokuje 1 cios na każdy poziom.', stats: { maxShield: 1 } },
+    { id: 'shd2', cat: 'defense', icon: '🛡️', name: 'Tarcza Stalowa (+1)', price: 105, desc: 'Dodaje +1 ładunek tarczy ochronnej.', stats: { maxShield: 1 } },
+    { id: 'shd3', cat: 'defense', icon: '🔵', name: 'Pole Energetyczne (+2)', price: 230, desc: 'Niebieska bariera pochłaniająca kolejne 2 ciosy.', stats: { maxShield: 2 } },
+    { id: 'shd4', cat: 'defense', icon: '🔮', name: 'Pancerz Plazmowy (+2)', price: 460, desc: 'Zaawansowana bariera +2 ładunki.', stats: { maxShield: 2 } },
+    { id: 'shd5', cat: 'defense', icon: '⚡', name: 'Auto-Regeneracja Tarczy', price: 590, desc: 'Tarcza samoczynnie odnawia 1 ładunek co 18 sekund!', stats: { shieldRegen: 1 } },
+    { id: 'def1', cat: 'defense', icon: '⛑️', name: 'Klatka Bezpieczeństwa', price: 60, desc: 'Chroni przed obrażeniami przy wywrotce na głowę!', stats: { rollCage: 1 } },
+    { id: 'def2', cat: 'defense', icon: '🦺', name: 'Kamizelka Kevlarowa', price: 150, desc: 'Wydłuża czas nietykalności po otrzymaniu ciosu.', stats: { invulnBonus: 45 } },
+    { id: 'def3', cat: 'defense', icon: '🩹', name: 'Apteczka Polowa Auto', price: 380, desc: 'Automatycznie leczy 1 ❤️ co 35 sekund jazdy.', stats: { hpRegen: 1 } },
+    { id: 'def4', cat: 'defense', icon: '👼', name: 'Anioł Stróż (Druga Szansa)', price: 490, desc: 'Raz na trasę ratuje Cię przed śmiercią z połową HP!', stats: { revive: 1 } },
+    { id: 'def5', cat: 'defense', icon: '🛡️', name: 'Odbicie Pocisków', price: 310, desc: 'Atak mieczem niszczy nadlatujące pociski wrogów!', stats: { deflect: 1 } },
+
+    // --- 5. ZARABIANIE I BIZNES (15) ---
+    { id: 'biz1', cat: 'economy', icon: '🌱', name: 'Grządka Ziemniaków', price: 25, desc: 'Zarabia pasywnie +1 🪙 co sekundę podczas gry!', stats: { passive: 1 } },
+    { id: 'biz2', cat: 'economy', icon: '🍟', name: 'Budka z Frytkami', price: 70, desc: 'Zarabia pasywnie +3 🪙 co sekundę!', stats: { passive: 3 } },
+    { id: 'biz3', cat: 'economy', icon: '🔧', name: 'Warsztat Krosowy', price: 165, desc: 'Zarabia pasywnie +7 🪙 co sekundę!', stats: { passive: 7 } },
+    { id: 'biz4', cat: 'economy', icon: '🏭', name: 'Fabryka Chipsów Turbo', price: 360, desc: 'Zarabia pasywnie +16 🪙 co sekundę!', stats: { passive: 16 } },
+    { id: 'biz5', cat: 'economy', icon: '🏦', name: 'Bank Królestwa Ziemniaków', price: 750, desc: 'Zarabia pasywnie +38 🪙 co sekundę!', stats: { passive: 38 } },
+    { id: 'mul1', cat: 'economy', icon: '🪙', name: 'Złoty Wydech (+25% Monet)', price: 45, desc: 'Wszystkie zbierane monety są warte o 25% więcej.', stats: { coinMult: 0.25 } },
+    { id: 'mul2', cat: 'economy', icon: '🏁', name: 'Sponsor Rajdowy (+50%)', price: 140, desc: 'Logo sponsora zwiększa zarobki z monet o +50%.', stats: { coinMult: 0.5 } },
+    { id: 'mul3', cat: 'economy', icon: '👑', name: 'Złote Felgi Króla (+100%)', price: 390, desc: 'Podwaja wartość zbieranych monet i skrzynek!', stats: { coinMult: 1.0 } },
+    { id: 'mul4', cat: 'economy', icon: '🤸', name: 'Kontrakt Kaskaderski', price: 95, desc: 'Podwaja nagrodę za Backflipy i Frontflipy w locie!', stats: { stuntMult: 1.0 } },
+    { id: 'mul5', cat: 'economy', icon: '📜', name: 'Licencja Łowcy Nagród', price: 175, desc: '+100% złota za pokonanych wrogów i Złożonych Bossów!', stats: { bountyMult: 1.0 } },
+    { id: 'mag1', cat: 'economy', icon: '🧲', name: 'Magnes Kieszonkowy', price: 35, desc: 'Przyciąga monety z odległości 160px.', stats: { magnet: 160 } },
+    { id: 'mag2', cat: 'economy', icon: '⚡', name: 'Super Elektromagnes', price: 115, desc: 'Zwiększa zasięg przyciągania monet i kanistrów (+120px).', stats: { magnet: 120 } },
+    { id: 'mag3', cat: 'economy', icon: '🌀', name: 'Czarna Dziura na Złoto', price: 280, desc: 'Wciąga wszystkie skarby z połowy ekranu (+180px)!', stats: { magnet: 180 } },
+    { id: 'lck1', cat: 'economy', icon: '🍀', name: 'Czterolistna Koniczyna', price: 85, desc: 'Skrzynki [?] dają dodatkowe +15 monet bonusu.', stats: { crateBonus: 15 } },
+    { id: 'lck2', cat: 'economy', icon: '💰', name: 'Skarbiec Mety', price: 240, desc: 'Ukończenie poziomu daje +60 🪙 ekstra premii!', stats: { levelBonus: 60 } },
+
+    // --- 6. GADŻETY I DRONY (10) ---
+    { id: 'gad1', cat: 'gadgets', icon: '🔥', name: 'Butla Nitro [SHIFT]', price: 60, desc: 'Przytrzymaj SHIFT dla potężnego dopalacza z płomieniem!', stats: { nitro: 1 } },
+    { id: 'gad2', cat: 'gadgets', icon: '💙', name: 'Super Nitro Niebieskie', price: 190, desc: 'Jeszcze silniejszy i szybszy dopalacz SHIFT!', stats: { nitro: 1 } },
+    { id: 'gad3', cat: 'gadgets', icon: '🤖', name: 'Dron Zbieracz Złota', price: 150, desc: 'Lata wokół Ciebie i automatycznie zbiera monety!', stats: { collectDrone: 1 } },
+    { id: 'gad4', cat: 'gadgets', icon: '🛸', name: 'Dron Bojowy Laserowy', price: 280, desc: 'Samodzielnie namierza i ostrzeliwuje pobliskich wrogów!', stats: { combatDrone: 1 } },
+    { id: 'gad5', cat: 'gadgets', icon: '💣', name: 'Wyrzutnia Bomb [C]', price: 110, desc: 'Klawisz C zrzuca wybuchową bombę ziemniaczaną!', stats: { bomb: 1 } },
+    { id: 'gad6', cat: 'gadgets', icon: '☢️', name: 'Mega Bomba Klastrowa', price: 330, desc: 'Podwaja obrażenia i promień wybuchu bomby [C]!', stats: { bomb: 1 } },
+    { id: 'gad7', cat: 'gadgets', icon: '🪂', name: 'Spadochron Stabilizujący', price: 95, desc: 'Spowalnia bardzo szybkie spadanie i ułatwia lądowanie.', stats: { parachute: 1 } },
+    { id: 'gad8', cat: 'gadgets', icon: '📢', name: 'Klakson Falowy', price: 130, desc: 'Skok odpycha wrogów znajdujących się tuż przed kołem.', stats: { horn: 1 } },
+    { id: 'gad9', cat: 'gadgets', icon: '🔦', name: 'Reflektor LED Ultra', price: 75, desc: 'Mocny snop światła przed crossa + bonus do wykrywania.', stats: { headlight: 1 } },
+    { id: 'gad10', cat: 'gadgets', icon: '🧰', name: 'Mobilny Mechanik', price: 260, desc: 'Zwiększa zysk paliwa z każdego kanistra na trasie o +50%.', stats: { canBonus: 0.5 } },
+
+    // --- 7. WYGLĄD, LAKIERY I KASKI (15) ---
+    { id: 'col1', cat: 'style', icon: '🟠', name: 'Lakier Pomarańcz KTM', price: 15, desc: 'Klasyczny crossowy lakier wyścigowy.', cosmetic: { bikeColor: '#ff5500' } },
+    { id: 'col2', cat: 'style', icon: '🔵', name: 'Lakier Neonowy Cyjan', price: 25, desc: 'Elektryzujący błękit futurystyczny.', cosmetic: { bikeColor: '#06b6d4' } },
+    { id: 'col3', cat: 'style', icon: '🟢', name: 'Lakier Toksyczna Zieleń', price: 25, desc: 'Agresywna zieleń Kawasaki.', cosmetic: { bikeColor: '#22c55e' } },
+    { id: 'col4', cat: 'style', icon: '🟡', name: 'Lakier Złoty Mistrz', price: 60, desc: 'Lśniący złoty lakier dla bogaczy.', cosmetic: { bikeColor: '#facc15' } },
+    { id: 'col5', cat: 'style', icon: '🟣', name: 'Lakier Królewski Fiolet', price: 40, desc: 'Głęboki fiolet z połyskiem.', cosmetic: { bikeColor: '#a855f7' } },
+    { id: 'col6', cat: 'style', icon: '🔴', name: 'Lakier Szkarłatny Smok', price: 45, desc: 'Ognista czerwień rajdowa.', cosmetic: { bikeColor: '#ef4444' } },
+    { id: 'col7', cat: 'style', icon: '⚫', name: 'Lakier Nocny Karbon', price: 75, desc: 'Czarny matowy włóknowy karbon.', cosmetic: { bikeColor: '#334155' } },
+    { id: 'col8', cat: 'style', icon: '🌈', name: 'Lakier Tęczowy Chrom', price: 180, desc: 'Dynamicznie zmieniający kolory lakier holo!', cosmetic: { bikeColor: 'rainbow' } },
+    { id: 'hat1', cat: 'style', icon: '🧢', name: 'Czapka Super-Ziemniaka', price: 45, desc: 'Czerwona czapka z literką Z w stylu Mario!', cosmetic: { hat: 'mario' } },
+    { id: 'hat2', cat: 'style', icon: '👑', name: 'Korona Króla Krosów', price: 120, desc: 'Złota korona z klejnotami nad kaskiem!', cosmetic: { hat: 'crown' } },
+    { id: 'hat3', cat: 'style', icon: '⚔️', name: 'Hełm Wikinga z Rogami', price: 85, desc: 'Groźne białe rogi na kasku crossowym.', cosmetic: { hat: 'viking' } },
+    { id: 'trl1', cat: 'style', icon: '🔥', name: 'Ognista Smuga z Wydechu', price: 70, desc: 'Zostawia za crossie płonące iskry.', cosmetic: { trail: 'fire' } },
+    { id: 'trl2', cat: 'style', icon: '✨', name: 'Tęczowa Smuga Gwiazd', price: 130, desc: 'Kolorowy ślad podczas jazdy i skoków!', cosmetic: { trail: 'rainbow' } },
+    { id: 'trl3', cat: 'style', icon: '🛞', name: 'Neonowe Felgi LED', price: 95, desc: 'Świecące obręcze kół widoczne w locie!', cosmetic: { neonWheels: true } },
+    { id: 'trl4', cat: 'style', icon: '🦸', name: 'Peleryna Superbohatera', price: 110, desc: 'Czerwona peleryna powiewająca na wietrze!', cosmetic: { cape: true } }
+];
+
+// ============================================================================
+// 4. STAN GRY I STATYSTYKI GRACZA
+// ============================================================================
+const state = {
+    running: false,
+    paused: false,
+    level: 1,
+    coins: 50,
+    totalCoinsEarned: 50,
+    defeatedCustomBosses: 0,
+    owned: new Set(),
+    equipped: {
+        bikeColor: '#ff5500',
+        hat: 'none',
+        trail: 'none',
+        neonWheels: false,
+        cape: false
+    },
+    cameraX: 0,
+    cameraY: 0,
+    shake: 0,
+    time: 0,
+    passiveAcc: 0,
+    regenShieldTimer: 0,
+    regenHpTimer: 0,
+    reviveUsed: false,
+    vampKills: 0,
+    shopCat: 'all',
+    shopSearch: ''
+};
+
+// Wyliczone aktywne statystyki na podstawie kupionych przedmiotów
+let stats = {};
+function recalcStats() {
+    const s = {
+        maxSpeed: 8.6,
+        accel: 0.42,
+        maxFuel: 20,
+        fuelEff: 1.0,
+        fuelRegen: 0,
+        jumpPower: 12.2,
+        grip: 1.0,
+        extraJumps: 0,
+        jetpack: 0,
+        maxJetFuel: 0,
+        gravity: 0.56,
+        airRot: 0.048,
+        meleeDmg: 0,
+        swordReach: 55,
+        swordColor: '#38bdf8',
+        rangedTier: 0,
+        rangedDmg: 0,
+        attackSpeed: 1.0,
+        critChance: 0,
+        vampirism: 0,
+        ramDamage: 0,
+        slamWave: 0,
+        maxHp: 3,
+        maxShield: 0,
+        shieldRegen: 0,
+        rollCage: 0,
+        invulnBonus: 0,
+        hpRegen: 0,
+        revive: 0,
+        deflect: 0,
+        passive: 0,
+        coinMult: 1.0,
+        stuntMult: 1.0,
+        bountyMult: 1.0,
+        magnet: 44,
+        crateBonus: 0,
+        levelBonus: 0,
+        nitro: 0,
+        collectDrone: 0,
+        combatDrone: 0,
+        bomb: 0,
+        parachute: 0,
+        horn: 0,
+        headlight: 0,
+        canBonus: 0
+    };
+
+    let fuelEffRed = 0;
+    SHOP_ITEMS.forEach(item => {
+        if (!state.owned.has(item.id) || !item.stats) return;
+        const st = item.stats;
+        if (st.speed) s.maxSpeed += st.speed;
+        if (st.accel) s.accel += st.accel;
+        if (st.maxFuel) s.maxFuel += st.maxFuel;
+        if (st.fuelEff) fuelEffRed += st.fuelEff;
+        if (st.fuelRegen) s.fuelRegen += st.fuelRegen;
+        if (st.jump) s.jumpPower += st.jump;
+        if (st.grip) s.grip += st.grip;
+        if (st.extraJumps) s.extraJumps += st.extraJumps;
+        if (st.jetpack) s.jetpack += st.jetpack;
+        if (st.jetFuel) s.maxJetFuel += st.jetFuel;
+        if (st.gravMod) s.gravity = Math.max(0.28, s.gravity + st.gravMod);
+        if (st.airRot) s.airRot += st.airRot;
+        if (st.meleeDmg) s.meleeDmg += st.meleeDmg;
+        if (st.swordReach) s.swordReach = Math.max(s.swordReach, 55) + (st.swordReach < 40 ? st.swordReach : 0);
+        if (st.swordColor) s.swordColor = st.swordColor;
+        if (st.rangedTier) s.rangedTier = Math.max(s.rangedTier, st.rangedTier);
+        if (st.rangedDmg) s.rangedDmg += st.rangedDmg;
+        if (st.attackSpeed) s.attackSpeed += st.attackSpeed;
+        if (st.critChance) s.critChance += st.critChance;
+        if (st.vampirism) s.vampirism += st.vampirism;
+        if (st.ramDamage) s.ramDamage += st.ramDamage;
+        if (st.slamWave) s.slamWave += st.slamWave;
+        if (st.maxHp) s.maxHp += st.maxHp;
+        if (st.maxShield) s.maxShield += st.maxShield;
+        if (st.shieldRegen) s.shieldRegen += st.shieldRegen;
+        if (st.rollCage) s.rollCage += st.rollCage;
+        if (st.invulnBonus) s.invulnBonus += st.invulnBonus;
+        if (st.hpRegen) s.hpRegen += st.hpRegen;
+        if (st.revive) s.revive += st.revive;
+        if (st.deflect) s.deflect += st.deflect;
+        if (st.passive) s.passive += st.passive;
+        if (st.coinMult) s.coinMult += st.coinMult;
+        if (st.stuntMult) s.stuntMult += st.stuntMult;
+        if (st.bountyMult) s.bountyMult += st.bountyMult;
+        if (st.magnet) s.magnet += st.magnet;
+        if (st.crateBonus) s.crateBonus += st.crateBonus;
+        if (st.levelBonus) s.levelBonus += st.levelBonus;
+        if (st.nitro) s.nitro += st.nitro;
+        if (st.collectDrone) s.collectDrone += st.collectDrone;
+        if (st.combatDrone) s.combatDrone += st.combatDrone;
+        if (st.bomb) s.bomb += st.bomb;
+        if (st.parachute) s.parachute += st.parachute;
+        if (st.horn) s.horn += st.horn;
+        if (st.headlight) s.headlight += st.headlight;
+        if (st.canBonus) s.canBonus += st.canBonus;
+    });
+
+    s.fuelEff = Math.max(0.32, 1.0 - fuelEffRed);
+    stats = s;
+    if (player.hp > stats.maxHp) player.hp = stats.maxHp;
+    if (player.fuel > stats.maxFuel) player.fuel = stats.maxFuel;
+    if (player.shield > stats.maxShield) player.shield = stats.maxShield;
+}
+
+// --- OBIEKT GRACZA (FIZYCZNY MOTOCYKL CROSSOWY) ---
+const player = {
+    x: 180,
+    y: 350,
+    vx: 0,
+    vy: 0,
+    angle: 0,
+    angVel: 0,
+    facing: 1,
+    grounded: false,
+    rearGrounded: false,
+    frontGrounded: false,
+    rearComp: 0,
+    frontComp: 0,
+    wheelAngle: 0,
+    jumpsLeft: 0,
+    airSpinAcc: 0,
+    hp: 3,
+    shield: 0,
+    fuel: 20,
+    jetFuel: 0,
+    invuln: 0,
+    swordTimer: 0,
+    swordCooldown: 0,
+    bombCooldown: 0,
+    droneCooldown: 0,
+    outOfFuelToastCd: 0
+};
+
+// ============================================================================
+// 5. SYSTEM ZAPISU (LOCALSTORAGE)
+// ============================================================================
+function saveGame() {
+    try {
+        const data = {
+            level: state.level,
+            coins: Math.floor(state.coins),
+            owned: Array.from(state.owned),
+            equipped: state.equipped,
+            defeatedCustomBosses: state.defeatedCustomBosses
+        };
+        localStorage.setItem('motoZiemniakUltraSave', JSON.stringify(data));
+    } catch (e) {}
+}
+
+function loadGame() {
+    try {
+        const raw = localStorage.getItem('motoZiemniakUltraSave');
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (typeof data.level === 'number') state.level = Math.max(1, data.level);
+        if (typeof data.coins === 'number') state.coins = Math.max(0, data.coins);
+        if (Array.isArray(data.owned)) state.owned = new Set(data.owned);
+        if (data.equipped) Object.assign(state.equipped, data.equipped);
+        if (typeof data.defeatedCustomBosses === 'number') state.defeatedCustomBosses = data.defeatedCustomBosses;
+        document.getElementById('btn-reset-save').style.display = 'inline-flex';
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+// ============================================================================
+// 6. KLAWIATURA I STEROWANIE DOTYKOWE
+// ============================================================================
+const keys = {};
+window.addEventListener('keydown', (e) => {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    const firstPress = !keys[e.code];
+    keys[e.code] = true;
+
+    if (e.code === 'KeyB') { toggleShop(); return; }
+    if (e.code === 'KeyV') { toggleBuilder(); return; }
+    if (e.code === 'Escape') {
+        toggleShop(false);
+        toggleBuilder(false);
+        return;
+    }
+
+    if (state.running && !state.paused && firstPress) {
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') handleJump();
+        if (e.code === 'KeyX' || e.code === 'KeyF') handleAttack();
+        if (e.code === 'KeyC') handleBomb();
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+});
+
+function bindTouch(id, code, onDown = null) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const down = (e) => {
+        e.preventDefault();
+        keys[code] = true;
+        el.classList.add('pressed');
+        if (onDown && state.running && !state.paused) onDown();
+    };
+    const up = (e) => {
+        e.preventDefault();
+        keys[code] = false;
+        el.classList.remove('pressed');
+    };
+    el.addEventListener('touchstart', down, { passive: false });
+    el.addEventListener('touchend', up, { passive: false });
+    el.addEventListener('mousedown', down);
+    el.addEventListener('mouseup', up);
+    el.addEventListener('mouseleave', up);
+}
+bindTouch('t-left', 'ArrowLeft');
+bindTouch('t-right', 'ArrowRight');
+bindTouch('t-turbo', 'ShiftLeft');
+bindTouch('t-jump', 'Space', handleJump);
+bindTouch('t-attack', 'KeyX', handleAttack);
+bindTouch('t-bomb', 'KeyC', handleBomb);
+
+// ============================================================================
+// 7. GENERATOR FALISTEGO TERENU I ELEMENTÓW POZIOMU
+// ============================================================================
+const TERRAIN_STEP = 20;
+let terrainSamples = []; // null = przepaść, liczba = wysokość Y
+let levelLength = 5400;
+let platforms = [];
+let blocks = [];
+let coins = [];
+let fuelCans = [];
+let enemies = [];
+let projectiles = [];
+let enemyProjectiles = [];
+let particles = [];
+let floatingTexts = [];
+let clouds = [];
+let hills = [];
+let trees = [];
+let flagPole = { x: 5000, y: 260, height: 240 };
+
+function getBiome() {
+    return BIOMES[(state.level - 1) % BIOMES.length];
+}
+
+function buildLevel(lvl) {
+    recalcStats();
+    levelLength = 5200 + (lvl - 1) * 900;
+    const numSamples = Math.ceil((levelLength + 1200) / TERRAIN_STEP);
+    terrainSamples = new Array(numSamples).fill(520);
+
+    platforms = [];
+    blocks = [];
+    coins = [];
+    fuelCans = [];
+    enemies = [];
+    projectiles = [];
+    enemyProjectiles = [];
+    particles = [];
+    floatingTexts = [];
+    trees = [];
+
+    // 1. Generacja falistego, crossowego terenu (górki, doliny, skocznie!)
+    const seed = lvl * 13.7;
+    for (let i = 0; i < numSamples; i++) {
+        const x = i * TERRAIN_STEP;
+        if (x < 460) {
+            terrainSamples[i] = 520; // płaski start
+        } else if (x > levelLength - 560) {
+            terrainSamples[i] = 520; // płaska meta z zamkiem
+        } else {
+            const blend = Math.min(1, (x - 460) / 300, (levelLength - 560 - x) / 300);
+            const h1 = Math.sin(x * 0.0042 + seed) * 68;
+            const h2 = Math.sin(x * 0.0115 + seed * 2) * 34;
+            const h3 = Math.cos(x * 0.021 + seed * 0.7) * 14;
+            terrainSamples[i] = 510 + (h1 + h2 + h3) * blend;
+        }
+    }
+
+    // 2. Przepaście w stylu Mario + skocznie przed nimi
+    let pitX = 1150;
+    while (pitX < levelLength - 900) {
+        const pitWidth = 140 + Math.min(120, Math.random() * 90 + lvl * 10);
+        const startIdx = Math.floor(pitX / TERRAIN_STEP);
+        const endIdx = Math.floor((pitX + pitWidth) / TERRAIN_STEP);
+
+        // Mała rampa wybicia tuż przed przepaścią
+        for (let r = 1; r <= 7; r++) {
+            const idx = startIdx - r;
+            if (idx > 25 && terrainSamples[idx] !== null) {
+                terrainSamples[idx] -= (8 - r) * 5.5;
+            }
+        }
+        // Wycięcie przepaści
+        for (let j = startIdx; j <= endIdx; j++) {
+            terrainSamples[j] = null;
+        }
+
+        // Łuk złotych monet nad przepaścią
+        const arcCount = 5;
+        const baseY = terrainSamples[startIdx - 1] || 480;
+        for (let c = 0; c < arcCount; c++) {
+            const t = c / (arcCount - 1);
+            coins.push({
+                x: pitX - 10 + t * (pitWidth + 20),
+                y: baseY - 75 - Math.sin(t * Math.PI) * 65,
+                r: 13,
+                collected: false,
+                bob: c * 0.6
+            });
+        }
+
+        pitX += 780 + Math.random() * 480;
+    }
+
+    // 3. Monety, Kanistry Paliwa, Platformy Mario, Bloki [?], Wrogowie i Drzewa
+    for (let x = 360; x < levelLength - 580; x += 260) {
+        const g = sampleTerrain(x);
+        if (g.isGap) continue;
+
+        // Dekoracyjne drzewa/kaktusy w tle
+        if (Math.random() > 0.35) {
+            trees.push({ x: x + (Math.random() - 0.5) * 90, y: g.y, scale: 0.75 + Math.random() * 0.6 });
+        }
+
+        // Rząd monet wzdłuż stoku
+        if (Math.random() > 0.25) {
+            for (let k = 0; k < 4; k++) {
+                const cx = x + k * 38;
+                const cg = sampleTerrain(cx);
+                if (!cg.isGap) {
+                    coins.push({ x: cx, y: cg.y - 36, r: 13, collected: false, bob: k * 0.5 });
+                }
+            }
+        }
+
+        // Kanistry z paliwem co ~650px!
+        if (Math.floor(x / 260) % 3 === 1) {
+            fuelCans.push({ x: x + 70, y: g.y - 26, collected: false, bob: Math.random() * 6 });
+        }
+
+        // Wiszące platformy Mario i skrzynki [?]
+        if (Math.random() > 0.45) {
+            const pw = 150 + Math.random() * 90;
+            const py = g.y - 145;
+            platforms.push({ x: x - 20, y: py, w: pw, h: 26, type: 'brick' });
+            blocks.push({
+                x: x - 20 + pw / 2 - 22,
+                y: py - 108,
+                w: 44,
+                h: 44,
+                hit: false,
+                reward: Math.random() > 0.72 ? 'fuel' : (Math.random() > 0.75 ? 'heart' : 'coins')
+            });
+            // Monety na platformie
+            for (let m = 0; m < 3; m++) {
+                coins.push({ x: x + 15 + m * 40, y: py - 30, r: 13, collected: false, bob: m });
+            }
+        }
+
+        // Standardowi wrogowie na trasie
+        if (x > 650 && Math.random() > 0.35) {
+            const types = ['mushroom', 'beetle', 'slime'];
+            const type = types[Math.floor(Math.random() * Math.min(types.length, 1 + lvl))];
+            const hp = (type === 'beetle' ? 35 : 22) + (lvl - 1) * 10;
+            enemies.push({
+                isCustom: false,
+                name: type === 'beetle' ? 'Pancerny Żuk' : (type === 'slime' ? 'Skaczący Glut' : 'Zły Grzyb'),
+                type,
+                x: x + 100,
+                y: g.y - 36,
+                vx: -1.6 - lvl * 0.14,
+                vy: 0,
+                w: 40,
+                h: 38,
+                hp,
+                maxHp: hp,
+                bounty: 6 + lvl * 2,
+                damage: 1,
+                alive: true,
+                anim: Math.random() * 5,
+                patrolOrigin: x + 100,
+                patrolRange: 170
+            });
+        }
+    }
+
+    // Chmury i wzgórza w tle (paralaksa)
+    clouds = [];
+    for (let i = 0; i < 30; i++) {
+        clouds.push({
+            x: i * 310 + Math.random() * 140,
+            y: 45 + Math.random() * 150,
+            scale: 0.65 + Math.random() * 0.75,
+            speed: 0.14 + Math.random() * 0.22
+        });
+    }
+    hills = [];
+    for (let i = 0; i < 24; i++) {
+        hills.push({
+            x: i * 440 - 200,
+            w: 400 + Math.random() * 260,
+            h: 130 + Math.random() * 150,
+            layer: i % 2
+        });
+    }
+
+    // Meta (Flaga i Zamek)
+    const flagX = levelLength - 260;
+    flagPole = { x: flagX, y: 520 - 250, height: 250 };
+
+    // Reset gracza na start poziomu
+    player.x = 180;
+    player.y = 430;
+    player.vx = 0;
+    player.vy = 0;
+    player.angle = 0;
+    player.angVel = 0;
+    player.airSpinAcc = 0;
+    player.fuel = stats.maxFuel;
+    player.jetFuel = stats.maxJetFuel;
+    player.shield = stats.maxShield;
+    state.reviveUsed = false;
+
+    updateHUD();
+}
+
+// Funkcja odczytująca wysokość i nachylenie falistego terenu dla dowolnego X
+function sampleTerrain(x) {
+    const fIdx = x / TERRAIN_STEP;
+    const i0 = Math.floor(fIdx);
+    const i1 = i0 + 1;
+    if (i0 < 0 || i1 >= terrainSamples.length) return { isGap: true, y: 9999, slope: 0 };
+    const y0 = terrainSamples[i0];
+    const y1 = terrainSamples[i1];
+    if (y0 === null || y1 === null) return { isGap: true, y: 9999, slope: 0 };
+    const t = fIdx - i0;
+    return {
+        isGap: false,
+        y: y0 + (y1 - y0) * t,
+        slope: Math.atan2(y1 - y0, TERRAIN_STEP)
+    };
+}
+
+// Sprawdza powierzchnię pod konkretnym kołem (teren + wiszące platformy + bloki)
+function sampleSurfaceUnderWheel(wx, wy) {
+    let bestY = 9999;
+    let found = false;
+
+    const t = sampleTerrain(wx);
+    if (!t.isGap && wy <= t.y + 34) {
+        bestY = t.y;
+        found = true;
+    }
+
+    // Platformy Mario
+    for (const p of platforms) {
+        if (wx >= p.x - 4 && wx <= p.x + p.w + 4 && wy <= p.y + 22 && p.y < bestY) {
+            bestY = p.y;
+            found = true;
+        }
+    }
+
+    // Góra bloków [?]
+    for (const b of blocks) {
+        if (wx >= b.x - 2 && wx <= b.x + b.w + 2 && wy <= b.y + 20 && b.y < bestY) {
+            bestY = b.y;
+            found = true;
+        }
+    }
+
+    return { found, y: bestY };
+}
+
+// ============================================================================
+// 8. AKCJE GRACZA: SKOK, ATAK, BOMBA, CZĄSTECZKI
+// ============================================================================
+function handleJump() {
+    // Samopostawienie crossa jeśli leży na plecach!
+    if (Math.abs(player.angle) > 1.3 && player.grounded) {
+        player.vy = -10;
+        player.angVel = player.angle > 0 ? -0.18 : 0.18;
+        sfx.jump();
+        return;
+    }
+
+    if (player.grounded) {
+        player.vy = -stats.jumpPower;
+        player.grounded = false;
+        player.jumpsLeft = stats.extraJumps;
+        player.rearComp = -7;
+        player.frontComp = -7;
+        sfx.jump();
+        spawnParticles(player.x, player.y + 24, 9, '#d6c7b2');
+
+        // Klakson Falowy odrzuca pobliskich wrogów
+        if (stats.horn > 0) {
+            enemies.forEach(en => {
+                if (en.alive && Math.hypot(en.x - player.x, en.y - player.y) < 130) {
+                    en.vx += (en.x > player.x ? 7 : -7);
+                    en.vy = -5;
+                }
+            });
+        }
+    } else if (player.jumpsLeft > 0) {
+        player.vy = -stats.jumpPower * 0.92;
+        player.jumpsLeft--;
+        sfx.jump();
+        spawnParticles(player.x, player.y + 18, 11, '#38bdf8');
+    }
+}
+
+function handleAttack() {
+    if (stats.meleeDmg <= 0 && stats.rangedTier <= 0) {
+        showToast('🛒 Kup Miecz lub Procę w Sklepie [B], aby atakować!');
+        return;
+    }
+    if (player.swordCooldown > 0) return;
+
+    player.swordTimer = 14;
+    player.swordCooldown = Math.max(8, Math.round(22 / stats.attackSpeed));
+    if (stats.meleeDmg > 0) sfx.sword();
+
+    // Wystrzał pocisku jeśli odblokowano broń dystansową
+    if (stats.rangedTier > 0) {
+        sfx.laser();
+        const dir = player.facing;
+        const colors = ['#d97706', '#facc15', '#38bdf8', '#f97316', '#e879f9'];
+        projectiles.push({
+            x: player.x + dir * 32,
+            y: player.y - 10,
+            vx: dir * (11 + stats.rangedTier * 1.4),
+            vy: stats.rangedTier === 1 ? -1.5 : 0,
+            gravity: stats.rangedTier === 1 ? 0.14 : 0,
+            damage: stats.rangedDmg,
+            radius: 6 + stats.rangedTier * 1.6,
+            color: colors[stats.rangedTier - 1] || '#38bdf8',
+            explosive: stats.rangedTier >= 4,
+            life: 75
+        });
+    }
+}
+
+function handleBomb() {
+    if (stats.bomb <= 0) {
+        showToast('💣 Kup Wyrzutnię Bomb w Sklepie [B] (Gadżety)!');
+        return;
+    }
+    if (player.bombCooldown > 0) return;
+    player.bombCooldown = 75;
+    sfx.jump();
+    projectiles.push({
+        x: player.x + player.facing * 20,
+        y: player.y - 12,
+        vx: player.facing * 7.5 + player.vx * 0.5,
+        vy: -7.5,
+        gravity: 0.35,
+        damage: 65 * stats.bomb,
+        radius: 11,
+        color: '#1e293b',
+        isBomb: true,
+        explosive: true,
+        blastRadius: 110 + stats.bomb * 45,
+        life: 110
+    });
+}
+
+function spawnParticles(x, y, count = 8, color = '#facc15', speed = 4) {
+    for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = Math.random() * speed + 0.8;
+        particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 1.2,
+            r: 3 + Math.random() * 4.5,
+            alpha: 1,
+            color
+        });
+    }
+}
+
+function addFloatText(x, y, text, color = '#facc15') {
+    floatingTexts.push({ x, y, text, color, vy: -1.6, alpha: 1 });
+}
+
+function gainCoins(amount, x = player.x, y = player.y - 40, multType = 'normal') {
+    let mult = stats.coinMult;
+    if (multType === 'stunt') mult *= stats.stuntMult;
+    if (multType === 'bounty') mult *= stats.bountyMult;
+    const finalAmt = Math.max(1, Math.round(amount * mult));
+    state.coins += finalAmt;
+    state.totalCoinsEarned += finalAmt;
+    addFloatText(x, y, `+${finalAmt} 🪙`, '#facc15');
+    return finalAmt;
+}
+
+// ============================================================================
+// 9. KREATOR WROGÓW (ZŁÓŻ WROGA) — OPCJE, PODGLĄD I SPAWN
+// ============================================================================
+const ENEMY_PARTS = {
+    body: [
+        { id: 'mushroom', name: '🍄 Zły Grzyb', hp: 45, spd: 2.1, dmg: 1, bounty: 25 },
+        { id: 'beetle', name: '🪲 Metalowy Żuk', hp: 75, spd: 2.4, dmg: 1, bounty: 40 },
+        { id: 'mech', name: '🤖 Mech-Ziemniak', hp: 110, spd: 2.7, dmg: 1, bounty: 65 },
+        { id: 'golem', name: '🗿 Cyber-Golem', hp: 165, spd: 1.9, dmg: 2, bounty: 95 },
+        { id: 'dragon', name: '🐉 Ognisty Smok', hp: 220, spd: 3.1, dmg: 2, bounty: 140 }
+    ],
+    armor: [
+        { id: 'none', name: 'Brak', hp: 0, bounty: 0 },
+        { id: 'spikes', name: '🦔 Hełm z Kolcami', hp: 35, bounty: 20 },
+        { id: 'crown', name: '👑 Złota Korona', hp: 50, bounty: 45 },
+        { id: 'plasma', name: '🔵 Pole Plazmowe', hp: 90, bounty: 60 },
+        { id: 'titan', name: '🛡️ Pancerz Tytanowy', hp: 140, bounty: 85 }
+    ],
+    weapon: [
+        { id: 'none', name: 'Brak (Taran)', dmg: 0, bounty: 0 },
+        { id: 'club', name: '🏏 Wielka Maczuga', dmg: 1, bounty: 20 },
+        { id: 'fire', name: '🔥 Miotacz Ognia', dmg: 1, bounty: 40 },
+        { id: 'laser', name: '⚡ Laserowe Oczy', dmg: 1, bounty: 55 },
+        { id: 'bombs', name: '💣 Rzut Bombami', dmg: 2, bounty: 75 }
+    ],
+    move: [
+        { id: 'walk', name: '🦶 Marsz', spd: 0, bounty: 0 },
+        { id: 'wheels', name: '🛞 Koła Crossowe', spd: 1.4, bounty: 30 },
+        { id: 'springs', name: '🦘 Skoki na Sprężynach', spd: 0.7, bounty: 25 },
+        { id: 'jetpack', name: '🚀 Latający Jetpack', spd: 1.1, bounty: 50 }
+    ],
+    size: [
+        { id: 'normal', name: 'Normalny (1x)', scale: 1.0, hpMult: 1.0, bountyMult: 1.0 },
+        { id: 'elite', name: 'Elitarny (1.35x)', scale: 1.35, hpMult: 1.65, bountyMult: 1.7 },
+        { id: 'boss', name: 'GIGA-BOSS (1.75x)', scale: 1.75, hpMult: 2.6, bountyMult: 2.8 }
+    ],
+    colors: ['#ef4444', '#a855f7', '#22c55e', '#f59e0b', '#38bdf8', '#1e293b', '#ec4899']
+};
+
+const customDraft = {
+    body: 'mech',
+    armor: 'spikes',
+    weapon: 'laser',
+    move: 'wheels',
+    size: 'elite',
+    color: '#ef4444'
+};
+
+function calcCustomEnemyStats() {
+    const b = ENEMY_PARTS.body.find(x => x.id === customDraft.body);
+    const a = ENEMY_PARTS.armor.find(x => x.id === customDraft.armor);
+    const w = ENEMY_PARTS.weapon.find(x => x.id === customDraft.weapon);
+    const m = ENEMY_PARTS.move.find(x => x.id === customDraft.move);
+    const sz = ENEMY_PARTS.size.find(x => x.id === customDraft.size);
+
+    const hp = Math.round((b.hp + a.hp) * sz.hpMult);
+    const spd = +(b.spd + m.spd).toFixed(1);
+    const dmg = Math.min(3, b.dmg + (w.dmg > 1 ? 1 : 0));
+    const bounty = Math.round((b.bounty + a.bounty + w.bounty + m.bounty) * sz.bountyMult);
+    return { hp, spd, dmg, bounty, scale: sz.scale };
+}
+
+function spawnCustomEnemy() {
+    const calc = calcCustomEnemyStats();
+    const nameInput = document.getElementById('enemy-name-input').value.trim() || 'Złożony Wróg';
+    const spawnX = Math.min(flagPole.x - 160, player.x + 430);
+    const g = sampleTerrain(spawnX);
+    const spawnY = (g.isGap ? 360 : g.y - 45 * calc.scale);
+
+    // Usuń poprzedniego bossa jeśli jeszcze żył? Nie — pozwól nawet walczyć z kilkoma naraz!
+    const customEn = {
+        isCustom: true,
+        name: nameInput,
+        body: customDraft.body,
+        armor: customDraft.armor,
+        weapon: customDraft.weapon,
+        move: customDraft.move,
+        color: customDraft.color,
+        scale: calc.scale,
+        x: spawnX,
+        y: spawnY,
+        vx: -calc.spd,
+        vy: 0,
+        baseSpeed: calc.spd,
+        w: 46 * calc.scale,
+        h: 46 * calc.scale,
+        hp: calc.hp,
+        maxHp: calc.hp,
+        damage: calc.dmg,
+        bounty: calc.bounty,
+        alive: true,
+        anim: 0,
+        attackCd: 75,
+        jumpCd: 50
+    };
+
+    enemies.push(customEn);
+    toggleBuilder(false);
+    sfx.bossSpawn();
+    state.shake = 10;
+    spawnParticles(spawnX, spawnY, 24, customDraft.color, 6);
+    showToast(`👾 ${nameInput} wkracza na trasę! Pokonaj go za +${calc.bounty} 🪙!`);
+}
+
+// ============================================================================
+// 10. GŁÓWNA PĘTLA FIZYKI I AKTUALIZACJI GRY
+// ============================================================================
+function update() {
+    if (!state.running || state.paused) {
+        sfx.updateEngine(0, false, true);
+        return;
+    }
+
+    state.time += 0.05;
+
+    // 1. PASYWNE ZARABIANIE CO SEKUNDĘ (Z BIZNESÓW ZE SKLEPU)
+    if (stats.passive > 0) {
+        state.passiveAcc += stats.passive / 60;
+        if (state.passiveAcc >= 1) {
+            const earned = Math.floor(state.passiveAcc);
+            state.coins += earned;
+            state.totalCoinsEarned += earned;
+            state.passiveAcc -= earned;
+            if (Math.random() < 0.25) {
+                addFloatText(player.x + (Math.random() - 0.5) * 40, player.y - 55, `+${earned} 🪙`, '#4ade80');
+            }
+            updateHUD();
+        }
+    }
+
+    // Regeneracja paliwa (KERS / Panel słoneczny)
+    if (stats.fuelRegen > 0 && player.fuel < stats.maxFuel) {
+        player.fuel = Math.min(stats.maxFuel, player.fuel + stats.fuelRegen / 60);
+    }
+
+    // Auto-regeneracja tarczy i HP
+    if (stats.shieldRegen > 0 && player.shield < stats.maxShield) {
+        state.regenShieldTimer++;
+        if (state.regenShieldTimer >= 18 * 60) {
+            player.shield++;
+            state.regenShieldTimer = 0;
+            addFloatText(player.x, player.y - 45, '🛡️ +1 Tarcza!', '#38bdf8');
+            updateHUD();
+        }
+    }
+    if (stats.hpRegen > 0 && player.hp < stats.maxHp) {
+        state.regenHpTimer++;
+        if (state.regenHpTimer >= 35 * 60) {
+            player.hp++;
+            state.regenHpTimer = 0;
+            addFloatText(player.x, player.y - 45, '❤️ +1 HP!', '#4ade80');
+            updateHUD();
+        }
+    }
+
+    // 2. STEROWANIE GAZEM, PALIWEM, NITRO I KONTROLĄ W POWIETRZU
+    const rightPressed = keys['ArrowRight'] || keys['KeyD'];
+    const leftPressed = keys['ArrowLeft'] || keys['KeyA'];
+    const jumpHeld = keys['Space'] || keys['ArrowUp'] || keys['KeyW'];
+    const nitroHeld = (keys['ShiftLeft'] || keys['ShiftRight']) && stats.nitro > 0 && player.fuel > 0.2;
+
+    const hasFuel = player.fuel > 0.05;
+    const speedCap = (hasFuel ? stats.maxSpeed : stats.maxSpeed * 0.42) * (nitroHeld ? (1.28 + stats.nitro * 0.14) : 1.0);
+    const driveAccel = (hasFuel ? stats.accel : stats.accel * 0.45) * (nitroHeld ? 1.55 : 1.0);
+
+    let engineWorking = false;
+
+    if (rightPressed) {
+        player.facing = 1;
+        engineWorking = true;
+        if (player.grounded) {
+            player.vx += driveAccel * Math.cos(player.angle);
+            // Delikatne unoszenie przodu (wheelie) przy ostrym gazie
+            if (Math.abs(player.vx) < speedCap * 0.85) player.angVel -= 0.0045;
+        } else {
+            player.vx += driveAccel * 0.35;
+            player.angVel += stats.airRot * 0.28; // Frontflip w locie
+        }
+    } else if (leftPressed) {
+        engineWorking = true;
+        if (player.grounded) {
+            player.vx -= driveAccel * 0.9;
+            if (player.vx < -0.8) player.facing = -1;
+        } else {
+            player.vx -= driveAccel * 0.3;
+            player.angVel -= stats.airRot * 0.32; // Backflip w locie!
+        }
+    } else if (player.grounded) {
+        player.vx *= 0.955;
+        if (Math.abs(player.vx) < 0.08) player.vx = 0;
+    }
+
+    // Zużycie paliwa przy gazowaniu lub Nitro
+    if (engineWorking && hasFuel) {
+        const burn = (0.017 + (nitroHeld ? 0.032 : 0)) * stats.fuelEff;
+        player.fuel = Math.max(0, player.fuel - burn);
+    } else if (engineWorking && !hasFuel) {
+        if (player.outOfFuelToastCd <= 0) {
+            showToast('⛽ Brak paliwa! Tryb rezerwy — zbierz kanister lub zatankuj [B]!');
+            player.outOfFuelToastCd = 220;
+        }
+    }
+    if (player.outOfFuelToastCd > 0) player.outOfFuelToastCd--;
+
+    // Efekty Nitro i smug wydechu
+    if (nitroHeld && rightPressed) {
+        spawnParticles(player.x - Math.cos(player.angle) * 32, player.y + 4, 2, stats.nitro >= 2 ? '#38bdf8' : '#ff6b2b', 3.5);
+    } else if (state.equipped.trail !== 'none' && Math.abs(player.vx) > 2.5) {
+        const tc = state.equipped.trail === 'rainbow' ? `hsl(${(state.time * 40) % 360}, 95%, 60%)` : '#f97316';
+        particles.push({
+            x: player.x - Math.cos(player.angle) * 30,
+            y: player.y + 6,
+            vx: -player.vx * 0.2,
+            vy: (Math.random() - 0.5) * 1.2,
+            r: 4.5,
+            alpha: 0.85,
+            color: tc
+        });
+    }
+
+    // Jetpack w locie
+    if (stats.jetpack > 0 && jumpHeld && !player.grounded && player.jetFuel > 0 && player.vy > -6) {
+        const lift = 0.82 + stats.jetpack * 0.16;
+        player.vy -= lift;
+        player.jetFuel = Math.max(0, player.jetFuel - 0.9);
+        if (Math.random() < 0.65) {
+            particles.push({
+                x: player.x - player.facing * 18,
+                y: player.y + 6,
+                vx: -player.facing * 2 + (Math.random() - 0.5) * 2,
+                vy: 4.5 + Math.random() * 2.5,
+                r: 6,
+                alpha: 1,
+                color: Math.random() > 0.4 ? '#ff6b2b' : '#38bdf8'
+            });
+        }
+    } else if (player.grounded && player.jetFuel < stats.maxJetFuel) {
+        player.jetFuel = Math.min(stats.maxJetFuel, player.jetFuel + 1.5);
+    }
+
+    // Limity prędkości i grawitacja (+ spadochron)
+    if (player.vx > speedCap) player.vx = speedCap;
+    if (player.vx < -speedCap * 0.72) player.vx = -speedCap * 0.72;
+
+    let grav = stats.gravity;
+    if (stats.parachute > 0 && player.vy > 6 && jumpHeld) grav *= 0.45;
+    player.vy = Math.min(16, player.vy + grav);
+
+    // 3. FIZYKA DWUKOŁOWEGO ZAWIESZENIA NA FALISTYM TERENIE
+    const prevY = player.y;
+    const prevVy = player.vy;
+    player.x += player.vx;
+    player.y += player.vy;
+    player.angle += player.angVel;
+    player.angVel *= 0.92;
+
+    if (player.x < 55) { player.x = 55; player.vx = Math.max(0, player.vx); }
+
+    const wheelRadius = 15;
+    const cosA = Math.cos(player.angle);
+    const sinA = Math.sin(player.angle);
+
+    // Pozycje kół w świecie (tylne = -25, +16; przednie = +26, +16)
+    const rlx = -25, rly = 16;
+    const flx = 26, fly = 16;
+    const rwx = player.x + rlx * cosA - rly * sinA;
+    const rwy = player.y + rlx * sinA + rly * cosA;
+    const fwx = player.x + flx * cosA - fly * sinA;
+    const fwy = player.y + flx * sinA + fly * cosA;
+
+    const surfR = sampleSurfaceUnderWheel(rwx, rwy);
+    const surfF = sampleSurfaceUnderWheel(fwx, fwy);
+
+    let penR = surfR.found ? (rwy + wheelRadius) - surfR.y : -99;
+    let penF = surfF.found ? (fwy + wheelRadius) - surfF.y : -99;
+
+    const wasGrounded = player.grounded;
+    player.rearGrounded = penR >= 0 && penR < 42;
+    player.frontGrounded = penF >= 0 && penF < 42;
+    player.grounded = player.rearGrounded || player.frontGrounded;
+
+    if (player.grounded) {
+        // Sprawdź czy gracz właśnie wylądował po flipie kaskaderskim!
+        if (!wasGrounded) {
+            const fullFlips = Math.floor(Math.abs(player.airSpinAcc) / (Math.PI * 1.65));
+            const normalizedAng = Math.atan2(Math.sin(player.angle), Math.cos(player.angle));
+
+            if (Math.abs(normalizedAng) > 2.2) {
+                // Upadek na głowę!
+                if (stats.rollCage > 0) {
+                    addFloatText(player.x, player.y - 45, '⛑️ Klatka uratowała!', '#38bdf8');
+                    player.angle = 0;
+                    player.angVel = 0;
+                } else if (player.invuln <= 0) {
+                    damagePlayer(false, '💥 Wywrotka na kask!');
+                    player.angle = 0;
+                    player.angVel = 0;
+                }
+            } else if (fullFlips >= 1) {
+                const stuntReward = fullFlips * 25;
+                gainCoins(stuntReward, player.x, player.y - 55, 'stunt');
+                addFloatText(player.x, player.y - 80, fullFlips > 1 ? `🔥 ${fullFlips}x MEGA FLIP!` : '🤸 SUPER FLIP!', '#38bdf8');
+                sfx.stunt();
+                spawnParticles(player.x, player.y, 18, '#38bdf8', 5);
+                updateHUD();
+            }
+
+            // Fala uderzeniowa przy mocnym lądowaniu
+            if (prevVy > 9 && stats.slamWave > 0) {
+                spawnParticles(player.x, player.y + 20, 16, '#f97316', 6);
+                enemies.forEach(en => {
+                    if (en.alive && Math.hypot(en.x - player.x, en.y - player.y) < 160) {
+                        damageEnemy(en, stats.slamWave);
+                    }
+                });
+            }
+
+            if (prevVy > 5) {
+                spawnParticles(player.x, player.y + 24, 6, '#b49a7e', 3);
+            }
+            player.airSpinAcc = 0;
+            player.jumpsLeft = stats.extraJumps;
+        }
+
+        // Wypychanie zawieszenia w górę i dopasowanie kąta do nachylenia stoku
+        const maxPen = Math.max(player.rearGrounded ? penR : 0, player.frontGrounded ? penF : 0);
+        player.y -= maxPen * 0.88;
+        if (player.vy > 0) player.vy *= 0.15;
+
+        player.rearComp = player.rearGrounded ? Math.min(11, Math.max(0, penR * 0.9)) : player.rearComp * 0.7;
+        player.frontComp = player.frontGrounded ? Math.min(11, Math.max(0, penF * 0.9)) : player.frontComp * 0.7;
+
+        if (player.rearGrounded && player.frontGrounded) {
+            const slopeAngle = Math.atan2(surfF.y - surfR.y, fwx - rwx);
+            const angleDiff = Math.atan2(Math.sin(slopeAngle - player.angle), Math.cos(slopeAngle - player.angle));
+            player.angle += angleDiff * 0.28;
+            player.angVel *= 0.65;
+            // Grawitacja wzdłuż stoku (pod górkę ciężej, z górki szybciej!)
+            player.vx += Math.sin(slopeAngle) * 0.22;
+        } else if (player.rearGrounded) {
+            // Na tylnym kole (wheelie) — łagodny powrót przodu
+            player.angVel += 0.012;
+        } else if (player.frontGrounded) {
+            player.angVel -= 0.012;
+        }
+    } else {
+        player.rearComp *= 0.82;
+        player.frontComp *= 0.82;
+        player.airSpinAcc += player.angVel;
+        // Delikatna stabilizacja gdy gracz nie kręci flipów
+        if (!leftPressed && !rightPressed) {
+            const normA = Math.atan2(Math.sin(player.angle), Math.cos(player.angle));
+            player.angVel += -normA * 0.008;
+        }
+    }
+
+    // Obrót kół i tryskający żwir przy starcie
+    player.wheelAngle += player.vx * 0.085;
+    if (player.grounded && Math.abs(player.vx) > 3 && Math.random() < 0.35) {
+        particles.push({
+            x: rwx, y: rwy + 12,
+            vx: -player.vx * 0.35,
+            vy: -Math.random() * 2.5,
+            r: 3 + Math.random() * 2,
+            alpha: 0.8,
+            color: getBiome().dirtAlt
+        });
+    }
+
+    // 4. KOLIZJE Z BLOKAMI NIESPODZIANKAMI [?] OD DOŁU
+    for (const b of blocks) {
+        if (Math.abs(player.x - (b.x + b.w / 2)) < 42 && player.vy < 0) {
+            const headY = player.y - 32;
+            if (headY <= b.y + b.h && prevY - 32 >= b.y + b.h - 14) {
+                player.y = b.y + b.h + 32;
+                player.vy = 2.5;
+                if (!b.hit) {
+                    b.hit = true;
+                    sfx.coin();
+                    spawnParticles(b.x + b.w / 2, b.y, 14, '#facc15', 5);
+                    if (b.reward === 'heart' && player.hp < stats.maxHp) {
+                        player.hp++;
+                        addFloatText(b.x + 22, b.y - 10, '❤️ +1 HP!', '#4ade80');
+                    } else if (b.reward === 'fuel') {
+                        const addL = stats.maxFuel * 0.45;
+                        player.fuel = Math.min(stats.maxFuel, player.fuel + addL);
+                        addFloatText(b.x + 22, b.y - 10, `⛽ +${Math.round(addL)}L!`, '#38bdf8');
+                    } else {
+                        gainCoins(12 + stats.crateBonus, b.x + 22, b.y - 10);
+                    }
+                    updateHUD();
+                } else {
+                    sfx.stomp();
+                }
+            }
+        }
+    }
+
+    // 5. ZBIERANIE MONET, KANISTRÓW PALIWA I DRONY
+    const magnetRange = stats.magnet + (stats.collectDrone > 0 ? 110 : 0);
+    for (const c of coins) {
+        if (c.collected) continue;
+        c.bob += 0.08;
+        const dx = player.x - c.x;
+        const dy = player.y - c.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < magnetRange) {
+            const pull = dist < 60 ? 11 : 7.5;
+            c.x += (dx / dist) * pull;
+            c.y += (dy / dist) * pull;
+        }
+        if (dist < 40) {
+            c.collected = true;
+            sfx.coin();
+            gainCoins(1, c.x, c.y);
+            spawnParticles(c.x, c.y, 6, '#facc15', 3);
+            updateHUD();
+        }
+    }
+
+    for (const fc of fuelCans) {
+        if (fc.collected) continue;
+        fc.bob += 0.07;
+        const dx = player.x - fc.x;
+        const dy = player.y - fc.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < Math.min(180, stats.magnet * 0.7)) {
+            fc.x += (dx / dist) * 5;
+            fc.y += (dy / dist) * 5;
+        }
+        if (dist < 44) {
+            fc.collected = true;
+            const refuel = stats.maxFuel * (0.42 + stats.canBonus * 0.25);
+            player.fuel = Math.min(stats.maxFuel, player.fuel + refuel);
+            sfx.fuel();
+            addFloatText(fc.x, fc.y - 20, `⛽ +${Math.round(refuel)} L`, '#4ade80');
+            spawnParticles(fc.x, fc.y, 10, '#ef4444', 4);
+            updateHUD();
+        }
+    }
+
+    // Dron bojowy (automatyczny ogień)
+    if (stats.combatDrone > 0) {
+        if (player.droneCooldown > 0) player.droneCooldown--;
+        else {
+            const target = enemies.find(en => en.alive && Math.hypot(en.x - player.x, en.y - player.y) < 380);
+            if (target) {
+                player.droneCooldown = 48;
+                const ang = Math.atan2(target.y - (player.y - 55), target.x - (player.x - 30));
+                sfx.laser();
+                projectiles.push({
+                    x: player.x - 30,
+                    y: player.y - 55,
+                    vx: Math.cos(ang) * 12,
+                    vy: Math.sin(ang) * 12,
+                    gravity: 0,
+                    damage: 16 + state.level * 3,
+                    radius: 5,
+                    color: '#38bdf8',
+                    life: 50
+                });
+            }
+        }
+    }
+
+    // 6. TIMERY I POCISKI GRACZA
+    if (player.swordTimer > 0) player.swordTimer--;
+    if (player.swordCooldown > 0) player.swordCooldown--;
+    if (player.bombCooldown > 0) player.bombCooldown--;
+    if (player.invuln > 0) player.invuln--;
+
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+        const pr = projectiles[i];
+        pr.x += pr.vx;
+        pr.y += pr.vy;
+        pr.vy += pr.gravity || 0;
+        pr.life--;
+
+        let hitSomething = false;
+        // Sprawdź kolizję z wrogami
+        for (const en of enemies) {
+            if (!en.alive) continue;
+            if (Math.hypot(pr.x - en.x, pr.y - en.y) < pr.radius + en.w * 0.55) {
+                hitSomething = true;
+                if (pr.explosive) {
+                    explodeAt(pr.x, pr.y, pr.blastRadius || 95, pr.damage);
+                } else {
+                    damageEnemy(en, pr.damage);
+                }
+                break;
+            }
+        }
+        // Sprawdź uderzenie bomby o ziemię
+        const tg = sampleTerrain(pr.x);
+        if (!hitSomething && !tg.isGap && pr.y >= tg.y) {
+            hitSomething = true;
+            if (pr.explosive) explodeAt(pr.x, pr.y, pr.blastRadius || 95, pr.damage);
+        }
+
+        if (hitSomething || pr.life <= 0) projectiles.splice(i, 1);
+    }
+
+    // 7. AKTUALIZACJA WROGÓW (ZWYKŁYCH I ZŁOŻONYCH BOSSÓW)
+    let activeBoss = null;
+    for (const en of enemies) {
+        if (!en.alive) continue;
+        en.anim += 0.12;
+        if (en.isCustom) activeBoss = en;
+
+        // Ruch wroga
+        if (en.isCustom) {
+            // Złożony wróg zawsze idzie/jedzie/leci w stronę gracza!
+            const dx = player.x - en.x;
+            const dir = dx >= 0 ? 1 : -1;
+            const desiredVx = dir * en.baseSpeed;
+            en.vx += (desiredVx - en.vx) * 0.08;
+            en.x += en.vx;
+
+            const eg = sampleTerrain(en.x);
+            if (en.move === 'jetpack') {
+                const targetY = Math.min(player.y - 35, eg.isGap ? 360 : eg.y - 80);
+                en.y += (targetY - en.y) * 0.05 + Math.sin(en.anim) * 1.2;
+            } else {
+                en.vy += 0.5;
+                en.y += en.vy;
+                if (!eg.isGap && en.y + en.h * 0.5 >= eg.y) {
+                    en.y = eg.y - en.h * 0.5;
+                    en.vy = 0;
+                    // Przeskakiwanie lub sprężyny
+                    const ahead = sampleTerrain(en.x + dir * 45);
+                    if (ahead.isGap || (en.move === 'springs' && en.jumpCd <= 0)) {
+                        en.vy = en.move === 'springs' ? -12.5 : -11;
+                        en.jumpCd = 55;
+                    }
+                }
+                if (en.jumpCd > 0) en.jumpCd--;
+                if (en.y > 760) { en.y = 320; en.vy = 0; } // Boss nie ginie łatwo w dziurze — przelatuje!
+            }
+
+            // Ataki bronią Złożonego Wroga
+            if (en.weapon !== 'none' && Math.abs(dx) < 520) {
+                en.attackCd--;
+                if (en.attackCd <= 0) {
+                    en.attackCd = en.weapon === 'laser' ? 70 : (en.weapon === 'fire' ? 85 : 100);
+                    if (en.weapon === 'fire' || en.weapon === 'laser' || en.weapon === 'bombs') {
+                        const ang = Math.atan2((player.y - 10) - en.y, player.x - en.x);
+                        enemyProjectiles.push({
+                            x: en.x + dir * 24,
+                            y: en.y - 6,
+                            vx: Math.cos(ang) * (en.weapon === 'laser' ? 8.5 : 6.2),
+                            vy: en.weapon === 'bombs' ? -6.5 : Math.sin(ang) * 6.2,
+                            gravity: en.weapon === 'bombs' ? 0.25 : 0,
+                            r: en.weapon === 'bombs' ? 10 : 7,
+                            color: en.weapon === 'laser' ? '#38bdf8' : (en.weapon === 'fire' ? '#f97316' : '#1e293b'),
+                            life: 110
+                        });
+                    }
+                }
+            }
+        } else {
+            // Zwykli wrogowie patrolujący stok
+            en.x += en.vx;
+            const eg = sampleTerrain(en.x);
+            if (eg.isGap || Math.abs(en.x - en.patrolOrigin) > en.patrolRange) {
+                en.vx *= -1;
+                en.x += en.vx * 2;
+            } else {
+                en.y = eg.y - en.h * 0.5;
+            }
+        }
+
+        // Trafienie mieczem gracza
+        if (player.swordTimer > 0 && stats.meleeDmg > 0) {
+            const sx = player.x + player.facing * (stats.swordReach * 0.72);
+            const sy = player.y - 6;
+            if (Math.hypot(sx - en.x, sy - en.y) < stats.swordReach * 0.65 + en.w * 0.5) {
+                if (!en.hitThisSwing) {
+                    en.hitThisSwing = true;
+                    damageEnemy(en, stats.meleeDmg);
+                    en.vx += player.facing * 5;
+                }
+            }
+        } else {
+            en.hitThisSwing = false;
+        }
+
+        // Kolizja motoru z wrogiem
+        const hitDist = Math.hypot(player.x - en.x, player.y - en.y);
+        if (hitDist < 34 + en.w * 0.42) {
+            // Naskok kołem od góry (styl Mario!)
+            if (player.vy > 0.5 && player.y < en.y - en.h * 0.18) {
+                player.vy = -11;
+                damageEnemy(en, 24 + stats.meleeDmg * 0.5);
+                sfx.stomp();
+            } else if (stats.ramDamage > 0 && Math.abs(player.vx) > 6.5) {
+                // Taranowanie zderzakiem z kolcami!
+                damageEnemy(en, stats.ramDamage);
+                player.vx *= 0.6;
+                en.vx += player.facing * 8;
+                sfx.stomp();
+            } else if (player.invuln <= 0) {
+                damagePlayer(false);
+            }
+        }
+    }
+
+    // Pociski wrogów
+    for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+        const ep = enemyProjectiles[i];
+        ep.x += ep.vx;
+        ep.y += ep.vy;
+        ep.vy += ep.gravity || 0;
+        ep.life--;
+
+        // Odbicie mieczem!
+        if (stats.deflect > 0 && player.swordTimer > 0 && Math.hypot(ep.x - (player.x + player.facing * 35), ep.y - player.y) < 48) {
+            addFloatText(ep.x, ep.y, '🛡️ Odbito!', '#38bdf8');
+            enemyProjectiles.splice(i, 1);
+            continue;
+        }
+        if (Math.hypot(ep.x - player.x, ep.y - player.y) < 32 + ep.r) {
+            if (player.invuln <= 0) damagePlayer(false);
+            enemyProjectiles.splice(i, 1);
+            continue;
+        }
+        if (ep.life <= 0) enemyProjectiles.splice(i, 1);
+    }
+
+    // Aktualizacja paska Bossa w UI
+    const bossEl = document.getElementById('boss-bar-container');
+    if (activeBoss) {
+        bossEl.classList.add('active');
+        document.getElementById('boss-name').textContent = `👾 ${activeBoss.name}`;
+        document.getElementById('boss-hp-text').textContent = `${Math.max(0, Math.ceil(activeBoss.hp))} / ${activeBoss.maxHp} HP`;
+        document.getElementById('boss-hp-fill').style.width = `${Math.max(0, (activeBoss.hp / activeBoss.maxHp) * 100)}%`;
+    } else {
+        bossEl.classList.remove('active');
+    }
+
+    // 8. SPADEK W PRZEPAŚĆ
+    if (player.y > 780) {
+        damagePlayer(true);
+    }
+
+    // 9. META (FLAGA)
+    if (player.x >= flagPole.x - 24) {
+        sfx.win();
+        const winBonus = 30 + state.level * 10 + stats.levelBonus;
+        gainCoins(winBonus, flagPole.x, flagPole.y + 40);
+        state.level++;
+        saveGame();
+        showToast(`🏆 Poziom ukończony! Premia +${winBonus} 🪙! Nowy biom: ${getBiome().name}`);
+        buildLevel(state.level);
+    }
+
+    // 10. CZĄSTECZKI I PŁYWAJĄCE TEKSTY
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.alpha -= 0.028;
+        if (pt.alpha <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy;
+        ft.alpha -= 0.02;
+        if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+    }
+
+    // 11. PŁYNNA KAMERA I DŹWIĘK SILNIKA
+    const targetCamX = player.x - canvas.width * 0.34 + player.vx * 12;
+    const targetCamY = Math.min(60, Math.max(-180, player.y - canvas.height * 0.58));
+    state.cameraX += (Math.max(0, targetCamX) - state.cameraX) * 0.12;
+    state.cameraY += (targetCamY - state.cameraY) * 0.09;
+    if (state.shake > 0) state.shake = Math.max(0, state.shake * 0.86 - 0.1);
+
+    sfx.updateEngine(Math.min(1, Math.abs(player.vx) / stats.maxSpeed), engineWorking || Math.abs(player.vx) > 0.5, hasFuel);
+
+    // Płynna aktualizacja pasków paliwa, prędkości i postępu trasy
+    updateLiveGauges();
+}
+
+function explodeAt(x, y, radius, dmg) {
+    sfx.boom();
+    state.shake = 12;
+    spawnParticles(x, y, 26, '#f97316', 7);
+    spawnParticles(x, y, 14, '#facc15', 5);
+    enemies.forEach(en => {
+        if (en.alive && Math.hypot(en.x - x, en.y - y) < radius + en.w * 0.4) {
+            damageEnemy(en, dmg);
+        }
+    });
+}
+
+function damageEnemy(en, rawDmg) {
+    const isCrit = Math.random() < stats.critChance;
+    const dmg = Math.round(rawDmg * (isCrit ? 2 : 1));
+    en.hp -= dmg;
+    state.shake = Math.max(state.shake, 5);
+    spawnParticles(en.x, en.y, 10, isCrit ? '#facc15' : '#38bdf8', 4.5);
+    addFloatText(en.x, en.y - en.h * 0.6, isCrit ? `💥 CRIT -${dmg}!` : `-${dmg}`, isCrit ? '#facc15' : '#f87171');
+
+    if (en.hp <= 0) {
+        en.alive = false;
+        sfx.boom();
+        spawnParticles(en.x, en.y, en.isCustom ? 38 : 16, en.isCustom ? '#facc15' : '#ff6b2b', 6.5);
+        const reward = gainCoins(en.bounty, en.x, en.y - 20, 'bounty');
+
+        // Zwrot paliwa za pokonanie wroga
+        player.fuel = Math.min(stats.maxFuel, player.fuel + (en.isCustom ? stats.maxFuel * 0.45 : 3));
+
+        if (en.isCustom) {
+            state.defeatedCustomBosses++;
+            sfx.win();
+            showToast(`🏆 WYGRAŁEŚ Z ${en.name.toUpperCase()}! Nagroda: +${reward} 🪙 i +⛽!`);
+            saveGame();
+        }
+
+        if (stats.vampirism > 0) {
+            state.vampKills++;
+            if (state.vampKills >= 5 && player.hp < stats.maxHp) {
+                state.vampKills = 0;
+                player.hp++;
+                addFloatText(player.x, player.y - 50, '🧛 +1 ❤️', '#4ade80');
+            }
+        }
+        updateHUD();
+    }
+}
+
+function damagePlayer(fellInPit = false, customMsg = null) {
+    if (fellInPit) {
+        player.hp--;
+        sfx.hit();
+        state.shake = 14;
+        if (player.hp <= 0) {
+            tryReviveOrGameOver();
+        } else {
+            // Znajdź bezpieczne miejsce na twardym gruncie za plecami
+            let safeX = Math.max(160, player.x - 160);
+            while (sampleTerrain(safeX).isGap && safeX > 120) safeX -= 40;
+            const sg = sampleTerrain(safeX);
+            player.x = safeX;
+            player.y = (sg.isGap ? 360 : sg.y - 90);
+            player.vx = 0;
+            player.vy = 0;
+            player.angle = 0;
+            player.angVel = 0;
+            player.invuln = 80;
+            showToast('⚠️ Spadek w przepaść! -1 ❤️');
+            updateHUD();
+        }
+        return;
+    }
+
+    if (player.shield > 0) {
+        player.shield--;
+        player.invuln = 60 + stats.invulnBonus;
+        player.vy = -7.5;
+        state.shake = 8;
+        sfx.stomp();
+        spawnParticles(player.x, player.y, 18, '#38bdf8', 5);
+        addFloatText(player.x, player.y - 45, '🛡️ Tarcza!', '#38bdf8');
+        updateHUD();
+        return;
+    }
+
+    player.hp--;
+    player.invuln = 75 + stats.invulnBonus;
+    player.vy = -8.5;
+    player.vx = -player.facing * 4.5;
+    state.shake = 12;
+    sfx.hit();
+    if (customMsg) showToast(customMsg);
+    updateHUD();
+
+    if (player.hp <= 0) {
+        tryReviveOrGameOver();
+    }
+}
+
+function tryReviveOrGameOver() {
+    if (stats.revive > 0 && !state.reviveUsed) {
+        state.reviveUsed = true;
+        player.hp = Math.max(1, Math.ceil(stats.maxHp / 2));
+        player.fuel = stats.maxFuel;
+        player.y = 320;
+        player.vy = -6;
+        player.angle = 0;
+        player.invuln = 120;
+        sfx.win();
+        showToast('👼 Anioł Stróż przywrócił Cię do życia!');
+        updateHUD();
+        return;
+    }
+
+    state.running = false;
+    saveGame();
+    document.getElementById('start-title').innerHTML = '💥 Koniec Jazdy!';
+    document.getElementById('start-desc').innerHTML =
+        `Dotarłeś do <strong>Poziomu ${state.level}</strong> (${getBiome().name})!<br>Masz <strong>${Math.floor(state.coins)} 🪙</strong> i <strong>${state.owned.size}/100</strong> przedmiotów ze sklepu.`;
+    document.getElementById('btn-start-game').innerHTML = '🔄 WRÓĆ NA TRASĘ!';
+    document.getElementById('start-modal').classList.add('open');
+}
+
+// ============================================================================
+// 11. RYSOWANIE REALISTYCZNEGO CROSSA, ZIEMNIAKA I ZŁOŻONYCH WROGÓW
+// ============================================================================
+function getBikePaintColor() {
+    if (state.equipped.bikeColor === 'rainbow') {
+        return `hsl(${(state.time * 28) % 360}, 92%, 55%)`;
+    }
+    return state.equipped.bikeColor || '#ff5500';
+}
+
+function drawWheel(x, y, radius, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    // Gruba, zaokrąglona opona crossowa
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#181b20';
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#090b0e';
+    ctx.stroke();
+
+    // Kostki bieżnika na oponie
+    ctx.fillStyle = '#111418';
+    for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        ctx.save();
+        ctx.rotate(a);
+        ctx.beginPath();
+        ctx.roundRect(-2.4, -radius - 2.6, 4.8, 4.2, 1.5);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // Połysk na boku opony
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.82, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Obręcz aluminiowa (lub Neon LED!)
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.65, 0, Math.PI * 2);
+    ctx.fillStyle = state.equipped.neonWheels ? '#38bdf8' : '#cbd5e1';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = state.equipped.neonWheels ? '#0284c7' : '#64748b';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.54, 0, Math.PI * 2);
+    ctx.fillStyle = '#1e293b';
+    ctx.fill();
+
+    // Stalowe szprychy
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1.3;
+    for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * radius * 0.54, Math.sin(a) * radius * 0.54);
+        ctx.stroke();
+    }
+
+    // Wentylowana tarcza hamulcowa + piasta
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.34, 0, Math.PI * 2);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.19, 0, Math.PI * 2);
+    ctx.fillStyle = getBikePaintColor();
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawMotoPotato() {
+    ctx.save();
+    ctx.translate(player.x, player.y);
+
+    if (player.invuln > 0 && Math.floor(player.invuln / 4) % 2 === 0) {
+        ctx.globalAlpha = 0.48;
+    }
+
+    ctx.rotate(player.angle);
+    ctx.scale(player.facing, 1);
+
+    const paint = getBikePaintColor();
+    const rComp = player.rearComp;
+    const fComp = player.frontComp;
+    const bodyDrop = (rComp + fComp) * 0.25;
+
+    // Reflektor LED (snop światła)
+    if (stats.headlight > 0) {
+        const grad = ctx.createLinearGradient(22, -12, 210, 10);
+        grad.addColorStop(0, 'rgba(254, 240, 138, 0.45)');
+        grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(22, -14 + bodyDrop);
+        ctx.lineTo(220, -45);
+        ctx.lineTo(220, 32);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // 1. TYLNY WAHACZ I PRACUJĄCY AMORTYZATOR
+    const rearAxleY = 16 - rComp * 0.7;
+    const frontAxleY = 16 - fComp * 0.7;
+
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 5.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-6, 7 + bodyDrop);
+    ctx.lineTo(-25, rearAxleY);
+    ctx.stroke();
+
+    // Żółta sprężyna amortyzatora centralnego
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(-9, -4 + bodyDrop);
+    ctx.lineTo(-17, (7 + rearAxleY) * 0.5);
+    ctx.stroke();
+
+    // 2. PRZEDNI WIDELEC TELESKOPOWY UPSIDE-DOWN
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(15, -16 + bodyDrop);
+    ctx.lineTo(22, 1 + bodyDrop * 0.6);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(22, 1 + bodyDrop * 0.6);
+    ctx.lineTo(26, frontAxleY);
+    ctx.stroke();
+
+    // 3. REALISTYCZNE KOŁA CROSSOWE
+    drawWheel(-25, rearAxleY, 15, player.wheelAngle * player.facing);
+    drawWheel(26, frontAxleY, 15, player.wheelAngle * player.facing);
+
+    // 4. UKŁAD WYDECHOWY I TŁUMIK
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(9, 6 + bodyDrop);
+    ctx.quadraticCurveTo(17, 13 + bodyDrop, -1, 7 + bodyDrop);
+    ctx.lineTo(-27, -4 + bodyDrop);
+    ctx.stroke();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(-34, -8 + bodyDrop, 13, 6.5, 3);
+    ctx.fill();
+
+    // 5. SILNIK Z ŻEBERKAMI CHŁODZENIA I ZDERZAK Z KOLCAMI
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.roundRect(-9, -2 + bodyDrop, 21, 14, 5);
+    ctx.fill();
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    // Żeberka cylindra
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.2;
+    for (let k = 0; k < 3; k++) {
+        ctx.beginPath();
+        ctx.moveTo(-4, 1 + k * 3.5 + bodyDrop);
+        ctx.lineTo(8, 1 + k * 3.5 + bodyDrop);
+        ctx.stroke();
+    }
+
+    // Zderzak z kolcami (jeśli kupiony)
+    if (stats.ramDamage > 0) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(28, -3 + bodyDrop);
+        ctx.lineTo(42, 0 + bodyDrop);
+        ctx.lineTo(28, 5 + bodyDrop);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // 6. PELERYNA SUPERBOHATERA (JEŚLI WYPOSAŻONA)
+    if (state.equipped.cape) {
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(-10, -24 + bodyDrop);
+        ctx.quadraticCurveTo(-28, -22 + Math.sin(state.time * 4) * 5, -42, -12 + Math.cos(state.time * 4) * 4);
+        ctx.lineTo(-28, -6 + bodyDrop);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // 7. JETPACK NA PLECACH (JEŚLI KUPIONY)
+    if (stats.jetpack > 0) {
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.roundRect(-25, -31 + bodyDrop, 12, 23, 5);
+        ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.roundRect(-22, -26 + bodyDrop, 6, 11, 2);
+        ctx.fill();
+    }
+
+    // 8. KIEROWCA — ZIEMNIAK W KASKU CROSSOWYM
+    ctx.save();
+    ctx.translate(-3, -21 + bodyDrop);
+
+    const potGrad = ctx.createRadialGradient(-3, -5, 3, 0, 0, 18);
+    potGrad.addColorStop(0, '#eac086');
+    potGrad.addColorStop(1, '#b57733');
+    ctx.fillStyle = potGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 12.5, 16.5, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#784617';
+    ctx.stroke();
+
+    // Kropki ziemniaczane
+    ctx.fillStyle = '#854d1b';
+    ctx.beginPath();
+    ctx.arc(-4, 5, 1.5, 0, Math.PI * 2);
+    ctx.arc(4, 8, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Kask crossowy
+    ctx.fillStyle = paint;
+    ctx.beginPath();
+    ctx.arc(1, -10, 13, Math.PI * 0.9, Math.PI * 2.15);
+    ctx.lineTo(13, -3);
+    ctx.lineTo(-10, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Daszek kasku
+    ctx.beginPath();
+    ctx.moveTo(6, -19);
+    ctx.lineTo(22, -17);
+    ctx.lineTo(10, -13);
+    ctx.closePath();
+    ctx.fill();
+
+    // Lustrzane gogle motocrossowe
+    ctx.fillStyle = '#0ea5e9';
+    ctx.beginPath();
+    ctx.roundRect(3, -13, 10.5, 6.8, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+
+    // Nakrycia głowy ze Sklepu (Korona, Mario, Wiking)
+    if (state.equipped.hat === 'crown') {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(-7, -21); ctx.lineTo(-9, -32); ctx.lineTo(-2, -26);
+        ctx.lineTo(2, -34); ctx.lineTo(6, -26); ctx.lineTo(11, -32); ctx.lineTo(9, -21);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#a16207'; ctx.lineWidth = 1.4; ctx.stroke();
+    } else if (state.equipped.hat === 'mario') {
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.arc(1, -18, 11, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(4, -22, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#dc2626';
+        ctx.font = 'bold 7px Fredoka';
+        ctx.fillText('Z', 2, -19.5);
+    } else if (state.equipped.hat === 'viking') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(-6, -19); ctx.quadraticCurveTo(-17, -24, -14, -34); ctx.quadraticCurveTo(-10, -25, -2, -21);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(6, -19); ctx.quadraticCurveTo(17, -24, 14, -34); ctx.quadraticCurveTo(10, -25, 2, -21);
+        ctx.fill();
+    }
+
+    // Ręka trzymająca kierownicę
+    ctx.strokeStyle = '#c98e49';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(4, 2);
+    ctx.lineTo(18, 3);
+    ctx.stroke();
+    ctx.restore();
+
+    // 9. PROFILOWANE OWIEWKI, BAK I SIEDZISKO CROSSA
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(-23, -8 + bodyDrop);
+    ctx.quadraticCurveTo(-6, -7 + bodyDrop, 5, -11 + bodyDrop);
+    ctx.lineTo(-14, -2 + bodyDrop);
+    ctx.closePath();
+    ctx.fill();
+
+    // Owiewki główne i bak
+    ctx.fillStyle = paint;
+    ctx.beginPath();
+    ctx.moveTo(-28, -9 + bodyDrop);
+    ctx.lineTo(-10, -6 + bodyDrop);
+    ctx.lineTo(7, -15 + bodyDrop);
+    ctx.lineTo(19, -13 + bodyDrop);
+    ctx.lineTo(12, 0 + bodyDrop);
+    ctx.lineTo(-16, 0 + bodyDrop);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Wysoki przedni błotnik crossowy
+    ctx.beginPath();
+    ctx.moveTo(16, -11 + bodyDrop);
+    ctx.quadraticCurveTo(28, -12 + bodyDrop, 36, -6 + bodyDrop);
+    ctx.lineTo(23, -7 + bodyDrop);
+    ctx.closePath();
+    ctx.fill();
+
+    // Klatka bezpieczeństwa (jeśli kupiona)
+    if (stats.rollCage > 0) {
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.75)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(-2, -16 + bodyDrop, 26, Math.PI * 1.05, Math.PI * 1.95);
+        ctx.stroke();
+    }
+
+    // 10. TARCZA ENERGETYCZNA
+    if (player.shield > 0) {
+        ctx.beginPath();
+        ctx.arc(0, -5, 48, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.13)';
+        ctx.fill();
+    }
+
+    // 11. ZAMACH BRONIĄ BIAŁĄ
+    if (player.swordTimer > 0 && stats.meleeDmg > 0) {
+        ctx.save();
+        ctx.translate(22, -12 + bodyDrop);
+        const swing = (14 - player.swordTimer) * 0.22 - 0.9;
+        ctx.rotate(swing);
+        ctx.fillStyle = stats.swordColor;
+        ctx.shadowColor = stats.swordColor;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.roundRect(0, -4.5, stats.swordReach * 0.82, 9, 4);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-4, -9, 6, 18);
+        ctx.restore();
+    }
+
+    ctx.restore();
+
+    // 12. ORBITUJĄCE DRONY (NIEOBRACAJĄCE SIĘ Z MOTOREM)
+    if (stats.collectDrone > 0) {
+        const dx = player.x + Math.cos(state.time * 2.2) * 52;
+        const dy = player.y - 54 + Math.sin(state.time * 3) * 8;
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(dx, dy, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    if (stats.combatDrone > 0) {
+        const dx = player.x - 32 + Math.sin(state.time * 2) * 10;
+        const dy = player.y - 58 + Math.cos(state.time * 3) * 7;
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.roundRect(dx - 9, dy - 6, 18, 12, 5); ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(dx + 5, dy, 3, 0, Math.PI * 2); ctx.fill();
+    }
+}
+
+// Wspólna funkcja rysująca Złożonego Wroga (na głównej mapie ORAZ w podglądzie kreatora!)
+function drawCustomEnemyGraphic(targetCtx, en, cx, cy, animT) {
+    targetCtx.save();
+    targetCtx.translate(cx, cy);
+    const sc = en.scale || 1;
+    targetCtx.scale(sc, sc);
+
+    const bob = Math.sin(animT * 2) * 3;
+    targetCtx.translate(0, bob);
+
+    // 1. NAPĘD / NOGI
+    if (en.move === 'wheels') {
+        [-14, 14].forEach(wx => {
+            targetCtx.fillStyle = '#181b20';
+            targetCtx.beginPath(); targetCtx.arc(wx, 18, 9, 0, Math.PI * 2); targetCtx.fill();
+            targetCtx.fillStyle = '#94a3b8';
+            targetCtx.beginPath(); targetCtx.arc(wx, 18, 4.5, 0, Math.PI * 2); targetCtx.fill();
+        });
+    } else if (en.move === 'springs') {
+        targetCtx.strokeStyle = '#facc15';
+        targetCtx.lineWidth = 3.5;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-8, 12); targetCtx.lineTo(8, 16); targetCtx.lineTo(-8, 20); targetCtx.lineTo(8, 24);
+        targetCtx.stroke();
+    } else if (en.move === 'jetpack') {
+        targetCtx.fillStyle = '#475569';
+        targetCtx.beginPath(); targetCtx.roundRect(-24, -10, 10, 22, 4); targetCtx.fill();
+        targetCtx.fillStyle = '#f97316';
+        targetCtx.beginPath(); targetCtx.moveTo(-22, 12); targetCtx.lineTo(-19, 25 + Math.random() * 5); targetCtx.lineTo(-16, 12); targetCtx.fill();
+    } else {
+        targetCtx.fillStyle = '#1e293b';
+        targetCtx.beginPath(); targetCtx.roundRect(-14, 14, 10, 9, 4); targetCtx.fill();
+        targetCtx.beginPath(); targetCtx.roundRect(4, 14, 10, 9, 4); targetCtx.fill();
+    }
+
+    // 2. KORPUS
+    targetCtx.fillStyle = en.color || '#ef4444';
+    targetCtx.strokeStyle = '#0f172a';
+    targetCtx.lineWidth = 2.2;
+
+    if (en.body === 'mushroom') {
+        targetCtx.fillStyle = '#fde68a';
+        targetCtx.beginPath(); targetCtx.roundRect(-13, 0, 26, 16, 6); targetCtx.fill(); targetCtx.stroke();
+        targetCtx.fillStyle = en.color;
+        targetCtx.beginPath(); targetCtx.arc(0, 2, 23, Math.PI, 0); targetCtx.closePath(); targetCtx.fill(); targetCtx.stroke();
+        targetCtx.fillStyle = '#fff';
+        targetCtx.beginPath(); targetCtx.arc(-9, -8, 4, 0, Math.PI * 2); targetCtx.arc(8, -9, 4, 0, Math.PI * 2); targetCtx.fill();
+    } else if (en.body === 'beetle') {
+        targetCtx.beginPath(); targetCtx.arc(0, 8, 22, Math.PI, 0); targetCtx.closePath(); targetCtx.fill(); targetCtx.stroke();
+    } else if (en.body === 'mech') {
+        targetCtx.beginPath(); targetCtx.roundRect(-19, -18, 38, 34, 9); targetCtx.fill(); targetCtx.stroke();
+        targetCtx.fillStyle = '#334155';
+        targetCtx.beginPath(); targetCtx.roundRect(-13, -10, 26, 12, 4); targetCtx.fill();
+    } else if (en.body === 'golem') {
+        targetCtx.beginPath(); targetCtx.roundRect(-22, -20, 44, 38, 6); targetCtx.fill(); targetCtx.stroke();
+    } else {
+        // Smok
+        targetCtx.beginPath(); targetCtx.ellipse(0, -2, 21, 18, 0, 0, Math.PI * 2); targetCtx.fill(); targetCtx.stroke();
+        // Skrzydła smoka
+        targetCtx.fillStyle = '#facc15';
+        targetCtx.beginPath(); targetCtx.moveTo(12, -8); targetCtx.lineTo(30, -24 + Math.sin(animT * 4) * 5); targetCtx.lineTo(22, 2); targetCtx.closePath(); targetCtx.fill();
+    }
+
+    // Groźne oczy
+    targetCtx.fillStyle = en.weapon === 'laser' ? '#38bdf8' : '#fef08a';
+    targetCtx.beginPath(); targetCtx.arc(-7, -3, 3.8, 0, Math.PI * 2); targetCtx.arc(5, -3, 3.8, 0, Math.PI * 2); targetCtx.fill();
+    targetCtx.fillStyle = '#0f172a';
+    targetCtx.beginPath(); targetCtx.arc(-8, -3, 1.8, 0, Math.PI * 2); targetCtx.arc(4, -3, 1.8, 0, Math.PI * 2); targetCtx.fill();
+
+    // 3. PANCERZ / NAKRYCIE
+    if (en.armor === 'spikes') {
+        targetCtx.fillStyle = '#e2e8f0';
+        [-10, 0, 10].forEach(sx => {
+            targetCtx.beginPath(); targetCtx.moveTo(sx - 4, -18); targetCtx.lineTo(sx, -30); targetCtx.lineTo(sx + 4, -18); targetCtx.closePath(); targetCtx.fill();
+        });
+    } else if (en.armor === 'crown') {
+        targetCtx.fillStyle = '#facc15';
+        targetCtx.beginPath();
+        targetCtx.moveTo(-11, -18); targetCtx.lineTo(-13, -30); targetCtx.lineTo(-4, -23); targetCtx.lineTo(0, -32);
+        targetCtx.lineTo(4, -23); targetCtx.lineTo(13, -30); targetCtx.lineTo(11, -18); targetCtx.closePath();
+        targetCtx.fill();
+    } else if (en.armor === 'plasma') {
+        targetCtx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        targetCtx.lineWidth = 3;
+        targetCtx.beginPath(); targetCtx.arc(0, 0, 30, 0, Math.PI * 2); targetCtx.stroke();
+    } else if (en.armor === 'titan') {
+        targetCtx.strokeStyle = '#cbd5e1';
+        targetCtx.lineWidth = 4;
+        targetCtx.beginPath(); targetCtx.roundRect(-23, -22, 46, 40, 10); targetCtx.stroke();
+    }
+
+    // 4. BROŃ WROGA
+    if (en.weapon === 'club') {
+        targetCtx.fillStyle = '#92400e';
+        targetCtx.beginPath(); targetCtx.roundRect(-34, -12, 16, 8, 4); targetCtx.fill();
+    } else if (en.weapon === 'fire') {
+        targetCtx.fillStyle = '#475569';
+        targetCtx.fillRect(-32, 0, 16, 7);
+        targetCtx.fillStyle = '#f97316';
+        targetCtx.beginPath(); targetCtx.arc(-35, 3, 5, 0, Math.PI * 2); targetCtx.fill();
+    } else if (en.weapon === 'bombs') {
+        targetCtx.fillStyle = '#0f172a';
+        targetCtx.beginPath(); targetCtx.arc(-26, 2, 7, 0, Math.PI * 2); targetCtx.fill();
+        targetCtx.fillStyle = '#facc15';
+        targetCtx.beginPath(); targetCtx.arc(-26, -6, 2.5, 0, Math.PI * 2); targetCtx.fill();
+    }
+
+    targetCtx.restore();
+}
+
+// ============================================================================
+// 12. RENDEROWANIE CAŁEGO ŚWIATA
+// ============================================================================
+function draw() {
+    const biome = getBiome();
+
+    // Niebo (gradient biomu)
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    skyGrad.addColorStop(0, biome.skyTop);
+    skyGrad.addColorStop(0.6, biome.skyMid);
+    skyGrad.addColorStop(1, biome.skyBot);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Słońce / Księżyc
+    ctx.fillStyle = biome.sun;
+    ctx.beginPath();
+    ctx.arc(canvas.width - 140, 105, 50, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    if (state.shake > 0) {
+        ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+    }
+
+    // Chmury (paralaksa)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+    for (const cl of clouds) {
+        const rawX = (cl.x - state.cameraX * cl.speed) % (canvas.width + 420);
+        const cx = rawX < -150 ? rawX + canvas.width + 420 : rawX;
+        ctx.save();
+        ctx.translate(cx, cl.y);
+        ctx.scale(cl.scale, cl.scale);
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.arc(24, -6, 32, 0, Math.PI * 2);
+        ctx.arc(52, 0, 25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // Wzgórza (paralaksa)
+    for (const h of hills) {
+        const hx = h.x - state.cameraX * (h.layer === 0 ? 0.25 : 0.42);
+        if (hx + h.w < -120 || hx > canvas.width + 120) continue;
+        ctx.fillStyle = h.layer === 0 ? biome.hill1 : biome.hill2;
+        ctx.beginPath();
+        ctx.moveTo(hx, canvas.height + 60);
+        ctx.quadraticCurveTo(hx + h.w / 2, canvas.height - h.h * 1.45, hx + h.w, canvas.height + 60);
+        ctx.fill();
+    }
+
+    // Kamera świata
+    ctx.translate(-state.cameraX, -state.cameraY);
+
+    // Lawa / Woda w przepaściach na dole
+    ctx.fillStyle = biome.pitColor;
+    ctx.globalAlpha = 0.7;
+    ctx.fillRect(state.cameraX - 50, 680, canvas.width + 100, 300);
+    ctx.globalAlpha = 1;
+
+    // Drzewa / Kaktusy na terenie
+    for (const tr of trees) {
+        if (tr.x < state.cameraX - 80 || tr.x > state.cameraX + canvas.width + 80) continue;
+        ctx.save();
+        ctx.translate(tr.x, tr.y);
+        ctx.scale(tr.scale, tr.scale);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-6, -42, 12, 44);
+        ctx.fillStyle = biome.topBorder;
+        ctx.beginPath();
+        ctx.arc(0, -56, 26, 0, Math.PI * 2);
+        ctx.arc(-16, -44, 18, 0, Math.PI * 2);
+        ctx.arc(16, -44, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // FALISTY TEREN (SEGMENTY ZIEMI I TRAWY)
+    const startSample = Math.max(0, Math.floor((state.cameraX - 60) / TERRAIN_STEP));
+    const endSample = Math.min(terrainSamples.length - 1, Math.ceil((state.cameraX + canvas.width + 80) / TERRAIN_STEP));
+
+    let segStart = null;
+    for (let i = startSample; i <= endSample + 1; i++) {
+        const val = i <= endSample ? terrainSamples[i] : null;
+        if (val !== null && segStart === null) {
+            segStart = i;
+        } else if ((val === null || i > endSample) && segStart !== null) {
+            const segEnd = i - 1;
+            if (segEnd > segStart) {
+                // Wypełnienie ziemi
+                ctx.fillStyle = biome.dirt;
+                ctx.beginPath();
+                ctx.moveTo(segStart * TERRAIN_STEP, 950);
+                for (let j = segStart; j <= segEnd; j++) {
+                    ctx.lineTo(j * TERRAIN_STEP, terrainSamples[j]);
+                }
+                ctx.lineTo(segEnd * TERRAIN_STEP, 950);
+                ctx.closePath();
+                ctx.fill();
+
+                // Gruba soczysta warstwa nawierzchni (trawa/piasek/śnieg/neon)
+                ctx.strokeStyle = biome.top;
+                ctx.lineWidth = 18;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                for (let j = segStart; j <= segEnd; j++) {
+                    const tx = j * TERRAIN_STEP;
+                    const ty = terrainSamples[j] + 6;
+                    if (j === segStart) ctx.moveTo(tx, ty);
+                    else ctx.lineTo(tx, ty);
+                }
+                ctx.stroke();
+
+                ctx.strokeStyle = biome.topBorder;
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                for (let j = segStart; j <= segEnd; j++) {
+                    const tx = j * TERRAIN_STEP;
+                    const ty = terrainSamples[j];
+                    if (j === segStart) ctx.moveTo(tx, ty);
+                    else ctx.lineTo(tx, ty);
+                }
+                ctx.stroke();
+            }
+            segStart = null;
+        }
+    }
+
+    // Wiszące platformy Mario
+    for (const p of platforms) {
+        if (p.x + p.w < state.cameraX - 60 || p.x > state.cameraX + canvas.width + 60) continue;
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 8); ctx.fill();
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2.5; ctx.stroke();
+        // Cegiełki
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1.5;
+        for (let bx = p.x + 28; bx < p.x + p.w - 10; bx += 28) {
+            ctx.beginPath(); ctx.moveTo(bx, p.y); ctx.lineTo(bx, p.y + p.h); ctx.stroke();
+        }
+    }
+
+    // Bloki niespodzianki [?]
+    for (const b of blocks) {
+        if (b.x + b.w < state.cameraX - 60 || b.x > state.cameraX + canvas.width + 60) continue;
+        ctx.fillStyle = b.hit ? '#475569' : '#f59e0b';
+        ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 10); ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = b.hit ? '#1e293b' : '#fef08a';
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 24px Fredoka';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.hit ? '•' : '?', b.x + b.w / 2, b.y + 30);
+    }
+
+    // Złote Monety
+    for (const c of coins) {
+        if (c.collected || c.x < state.cameraX - 40 || c.x > state.cameraX + canvas.width + 40) continue;
+        const fy = c.y + Math.sin(c.bob) * 5;
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(c.x, fy, c.r, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = '#ca8a04'; ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(c.x - 4, fy - 4, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Kanistry z Paliwem (czerwone z uchwytem!)
+    for (const fc of fuelCans) {
+        if (fc.collected || fc.x < state.cameraX - 50 || fc.x > state.cameraX + canvas.width + 50) continue;
+        const fy = fc.y + Math.sin(fc.bob) * 4;
+        ctx.save();
+        ctx.translate(fc.x, fy);
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.roundRect(-13, -15, 26, 28, 5); ctx.fill();
+        ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 2; ctx.stroke();
+        // Korek i rączka
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(4, -20, 7, 5);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px Nunito';
+        ctx.textAlign = 'center';
+        ctx.fillText('⛽', 0, 5);
+        ctx.restore();
+    }
+
+    // Wrogowie (zwykli + Złożeni Bossowie)
+    for (const en of enemies) {
+        if (!en.alive || en.x < state.cameraX - 150 || en.x > state.cameraX + canvas.width + 150) continue;
+        if (en.isCustom) {
+            drawCustomEnemyGraphic(ctx, en, en.x, en.y, en.anim);
+            // Nad głową nazwa i mini-pasek HP
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 13px Nunito';
+            ctx.textAlign = 'center';
+            ctx.fillText(en.name, en.x, en.y - en.h * 0.78);
+            const bw = 64;
+            ctx.fillStyle = 'rgba(0,0,0,0.65)';
+            ctx.fillRect(en.x - bw / 2, en.y - en.h * 0.7, bw, 7);
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(en.x - bw / 2, en.y - en.h * 0.7, bw * Math.max(0, en.hp / en.maxHp), 7);
+        } else {
+            // Standardowi wrogowie
+            const bob = Math.abs(Math.sin(en.anim)) * 4;
+            ctx.save();
+            ctx.translate(en.x, en.y - bob);
+            if (en.type === 'mushroom') {
+                ctx.fillStyle = '#fde68a';
+                ctx.beginPath(); ctx.roundRect(-12, 0, 24, 17, 6); ctx.fill();
+                ctx.fillStyle = '#dc2626';
+                ctx.beginPath(); ctx.arc(0, 1, 20, Math.PI, 0); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(-7, -8, 3.8, 0, Math.PI * 2); ctx.arc(7, -8, 3.8, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath(); ctx.arc(-5, 6, 2.3, 0, Math.PI * 2); ctx.arc(5, 6, 2.3, 0, Math.PI * 2); ctx.fill();
+            } else if (en.type === 'beetle') {
+                ctx.fillStyle = '#4f46e5';
+                ctx.beginPath(); ctx.arc(0, 5, 20, Math.PI, 0); ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = '#c7d2fe'; ctx.lineWidth = 2; ctx.stroke();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.moveTo(-5, -14); ctx.lineTo(0, -23); ctx.lineTo(5, -14); ctx.fill();
+            } else {
+                ctx.fillStyle = '#22c55e';
+                ctx.beginPath(); ctx.arc(0, 4, 18, Math.PI, 0); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#052e16';
+                ctx.beginPath(); ctx.arc(-5, -3, 2.5, 0, Math.PI * 2); ctx.arc(5, -3, 2.5, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+        }
+    }
+
+    // Pociski gracza i wrogów
+    for (const pr of projectiles) {
+        ctx.fillStyle = pr.color;
+        ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2); ctx.fill();
+        if (pr.isBomb) {
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath(); ctx.arc(pr.x, pr.y - pr.radius, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+    }
+    for (const ep of enemyProjectiles) {
+        ctx.fillStyle = ep.color;
+        ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+
+    // Zamek i Flaga Mety
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(flagPole.x + 75, flagPole.y + 110, 125, 140);
+    // Blanki zamku
+    for (let k = 0; k < 4; k++) ctx.fillRect(flagPole.x + 75 + k * 34, flagPole.y + 92, 22, 22);
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.roundRect(flagPole.x + 115, flagPole.y + 180, 44, 70, [22, 22, 0, 0]); ctx.fill();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(flagPole.x - 4, flagPole.y, 8, flagPole.height);
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath(); ctx.arc(flagPole.x, flagPole.y, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath();
+    ctx.moveTo(flagPole.x + 4, flagPole.y + 14);
+    ctx.lineTo(flagPole.x + 80, flagPole.y + 38 + Math.sin(state.time * 2.5) * 6);
+    ctx.lineTo(flagPole.x + 4, flagPole.y + 62);
+    ctx.closePath();
+    ctx.fill();
+
+    // Gracz (Ziemniak na Krosie)
+    drawMotoPotato();
+
+    // Cząsteczki
+    for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, pt.alpha);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Pływające teksty (+🪙, CRIT, FLIP, +⛽)
+    ctx.font = 'bold 17px Fredoka';
+    ctx.textAlign = 'center';
+    for (const ft of floatingTexts) {
+        ctx.globalAlpha = Math.max(0, ft.alpha);
+        ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+        ctx.lineWidth = 3.5;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+}
+
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+// ============================================================================
+// 13. INTERFEJS HUD, SKLEP 100 PRZEDMIOTÓW I KREATOR WROGA
+// ============================================================================
+function updateLiveGauges() {
+    const fuelPct = Math.max(0, Math.min(100, (player.fuel / stats.maxFuel) * 100));
+    const fuelFill = document.getElementById('fuel-fill');
+    fuelFill.style.width = `${fuelPct}%`;
+    fuelFill.classList.toggle('low', fuelPct < 22);
+    document.getElementById('fuel-text').textContent = `${player.fuel.toFixed(1)} / ${stats.maxFuel} L`;
+
+    if (stats.jetpack > 0) {
+        document.getElementById('jet-fill').style.width = `${Math.max(0, (player.jetFuel / stats.maxJetFuel) * 100)}%`;
+    }
+
+    const kmh = Math.round(Math.abs(player.vx) * 11.5);
+    document.getElementById('hud-speed').textContent = kmh;
+
+    const prog = Math.max(0, Math.min(100, (player.x / flagPole.x) * 100));
+    document.getElementById('progress-fill').style.width = `${prog}%`;
+    document.getElementById('progress-dot').style.left = `${prog}%`;
+}
+
+function updateHUD() {
+    let heartsStr = '';
+    for (let i = 0; i < stats.maxHp; i++) heartsStr += i < player.hp ? '❤️' : '🖤';
+    document.getElementById('hud-hearts').textContent = heartsStr;
+
+    const shBadge = document.getElementById('hud-shield-badge');
+    if (stats.maxShield > 0) {
+        shBadge.style.display = 'inline';
+        document.getElementById('hud-shield-val').textContent = player.shield;
+    } else {
+        shBadge.style.display = 'none';
+    }
+
+    const coinStr = Math.floor(state.coins).toLocaleString('pl-PL');
+    document.getElementById('hud-coins').textContent = coinStr;
+    document.getElementById('shop-coins').textContent = coinStr;
+    document.getElementById('hud-level').textContent = state.level;
+    document.getElementById('hud-biome').textContent = getBiome().name;
+    document.getElementById('hud-owned').textContent = state.owned.size;
+    document.getElementById('shop-count-label').textContent = state.owned.size;
+    document.getElementById('jet-hud').style.display = stats.jetpack > 0 ? 'flex' : 'none';
+
+    const incEl = document.getElementById('hud-income');
+    if (stats.passive > 0) {
+        incEl.style.display = 'inline-block';
+        incEl.textContent = `+${stats.passive}/s`;
+    } else {
+        incEl.style.display = 'none';
+    }
+    document.getElementById('shop-passive-rate').textContent = `${stats.passive} 🪙/s`;
+    document.getElementById('shop-coin-mult').textContent = `x${stats.coinMult.toFixed(2)}`;
+    updateLiveGauges();
+}
+
+// --- RENDEROWANIE SKLEPU 100 PRZEDMIOTÓW ---
+function renderShopTabs() {
+    const wrap = document.getElementById('shop-tabs');
+    wrap.innerHTML = '';
+    SHOP_CATEGORIES.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = `tab-btn ${state.shopCat === cat.id ? 'active' : ''}`;
+        btn.textContent = cat.name;
+        btn.onclick = () => {
+            state.shopCat = cat.id;
+            renderShopTabs();
+            renderShopItems();
+        };
+        wrap.appendChild(btn);
+    });
+}
+
+function renderShopItems() {
+    const grid = document.getElementById('shop-grid');
+    grid.innerHTML = '';
+    const q = state.shopSearch.trim().toLowerCase();
+
+    const filtered = SHOP_ITEMS.filter(item => {
+        const catOk = state.shopCat === 'all' || item.cat === state.shopCat;
+        const qOk = !q || item.name.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q);
+        return catOk && qOk;
+    });
+
+    filtered.forEach(item => {
+        const idx = SHOP_ITEMS.indexOf(item) + 1;
+        const owned = state.owned.has(item.id);
+        const canAfford = state.coins >= item.price;
+
+        // Czy to element kosmetyczny, który można założyć/zdjąć?
+        const isCosmetic = !!item.cosmetic;
+        let isEquipped = false;
+        if (owned && isCosmetic) {
+            if (item.cosmetic.bikeColor && state.equipped.bikeColor === item.cosmetic.bikeColor) isEquipped = true;
+            if (item.cosmetic.hat && state.equipped.hat === item.cosmetic.hat) isEquipped = true;
+            if (item.cosmetic.trail && state.equipped.trail === item.cosmetic.trail) isEquipped = true;
+            if (item.cosmetic.neonWheels && state.equipped.neonWheels) isEquipped = true;
+            if (item.cosmetic.cape && state.equipped.cape) isEquipped = true;
+        }
+
+        const card = document.createElement('div');
+        card.className = `shop-item ${owned ? 'owned' : ''}`;
+
+        let btnClass = 'btn-buy';
+        let btnText = `Kup (${item.price} 🪙)`;
+        let disabled = !canAfford;
+
+        if (owned) {
+            if (isCosmetic) {
+                btnClass = isEquipped ? 'btn-buy owned-btn' : 'btn-buy equip-btn';
+                btnText = isEquipped ? 'ZAŁOŻONO ✔' : 'ZAŁÓŻ';
+                disabled = isEquipped;
+            } else {
+                btnClass = 'btn-buy owned-btn';
+                btnText = 'POSIADANE ✔';
+                disabled = true;
+            }
+        }
+
+        card.innerHTML = `
+            <span class="item-num">#${idx}</span>
+            <div>
+                <div class="item-top">
+                    <div class="item-icon">${item.icon}</div>
+                    <div>
+                        <div class="item-title">${item.name}</div>
+                        <div class="item-cat">${owned ? 'Odblokowano' : `Cena: ${item.price} 🪙`}</div>
+                    </div>
+                </div>
+                <div class="item-desc">${item.desc}</div>
+            </div>
+            <button class="${btnClass}" ${disabled ? 'disabled' : ''}>${btnText}</button>
+        `;
+
+        const btn = card.querySelector('button');
+        btn.onclick = () => {
+            if (owned && isCosmetic) {
+                applyCosmetic(item.cosmetic);
+                sfx.buy();
+                saveGame();
+                renderShopItems();
+                return;
+            }
+            if (!owned && state.coins >= item.price) {
+                state.coins -= item.price;
+                state.owned.add(item.id);
+                const oldMaxHp = stats.maxHp;
+                const oldMaxFuel = stats.maxFuel;
+                const oldMaxShield = stats.maxShield;
+                recalcStats();
+                if (item.cosmetic) applyCosmetic(item.cosmetic);
+                // Jeśli zwiększyło maks. HP/paliwo/tarczę, dolej bonus od razu!
+                if (stats.maxHp > oldMaxHp) player.hp = stats.maxHp;
+                if (stats.maxFuel > oldMaxFuel) player.fuel = stats.maxFuel;
+                if (stats.maxShield > oldMaxShield) player.shield = stats.maxShield;
+                if (stats.maxJetFuel > 0 && player.jetFuel === 0) player.jetFuel = stats.maxJetFuel;
+
+                sfx.buy();
+                showToast(`✅ Kupiono: ${item.name}!`);
+                saveGame();
+                updateHUD();
+                renderShopItems();
+            }
+        };
+
+        grid.appendChild(card);
+    });
+}
+
+function applyCosmetic(c) {
+    if (c.bikeColor) state.equipped.bikeColor = c.bikeColor;
+    if (c.hat) state.equipped.hat = c.hat;
+    if (c.trail) state.equipped.trail = c.trail;
+    if (c.neonWheels) state.equipped.neonWheels = true;
+    if (c.cape) state.equipped.cape = true;
+}
+
+function toggleShop(force = null) {
+    if (!state.running) return;
+    const modal = document.getElementById('shop-modal');
+    const open = force !== null ? force : !modal.classList.contains('open');
+    if (open) toggleBuilder(false);
+    state.paused = open;
+    if (open) {
+        updateHUD();
+        renderShopTabs();
+        renderShopItems();
+        modal.classList.add('open');
+    } else {
+        modal.classList.remove('open');
+    }
+}
+
+// --- INTERFEJS KREATORA WROGÓW ---
+let previewAnimId = null;
+let previewTime = 0;
+
+function renderBuilderOptions() {
+    const groups = [
+        { el: 'opt-body', key: 'body', list: ENEMY_PARTS.body },
+        { el: 'opt-armor', key: 'armor', list: ENEMY_PARTS.armor },
+        { el: 'opt-weapon', key: 'weapon', list: ENEMY_PARTS.weapon },
+        { el: 'opt-move', key: 'move', list: ENEMY_PARTS.move },
+        { el: 'opt-size', key: 'size', list: ENEMY_PARTS.size }
+    ];
+
+    groups.forEach(g => {
+        const wrap = document.getElementById(g.el);
+        wrap.innerHTML = '';
+        g.list.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = `opt-pill ${customDraft[g.key] === opt.id ? 'selected' : ''}`;
+            btn.textContent = opt.name;
+            btn.onclick = () => {
+                customDraft[g.key] = opt.id;
+                renderBuilderOptions();
+                updateBuilderStats();
+            };
+            wrap.appendChild(btn);
+        });
+    });
+
+    const colorWrap = document.getElementById('opt-color');
+    colorWrap.innerHTML = '';
+    ENEMY_PARTS.colors.forEach(col => {
+        const sw = document.createElement('div');
+        sw.className = `color-swatch ${customDraft.color === col ? 'selected' : ''}`;
+        sw.style.background = col;
+        sw.onclick = () => {
+            customDraft.color = col;
+            renderBuilderOptions();
+        };
+        colorWrap.appendChild(sw);
+    });
+
+    updateBuilderStats();
+}
+
+function updateBuilderStats() {
+    const c = calcCustomEnemyStats();
+    document.getElementById('prev-hp').textContent = c.hp;
+    document.getElementById('prev-spd').textContent = c.spd;
+    document.getElementById('prev-dmg').textContent = `${c.dmg} ❤️`;
+    document.getElementById('prev-bounty').textContent = `+${Math.round(c.bounty * stats.coinMult * stats.bountyMult)} 🪙`;
+}
+
+function drawEnemyPreviewLoop() {
+    const modal = document.getElementById('builder-modal');
+    if (!modal.classList.contains('open')) {
+        previewAnimId = null;
+        return;
+    }
+    const pCanvas = document.getElementById('enemyPreviewCanvas');
+    const pCtx = pCanvas.getContext('2d');
+    pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+
+    // Siatka tła laboratorium
+    pCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+    pCtx.lineWidth = 1;
+    for (let x = 0; x < pCanvas.width; x += 28) { pCtx.beginPath(); pCtx.moveTo(x, 0); pCtx.lineTo(x, pCanvas.height); pCtx.stroke(); }
+    for (let y = 0; y < pCanvas.height; y += 28) { pCtx.beginPath(); pCtx.moveTo(0, y); pCtx.lineTo(pCanvas.width, y); pCtx.stroke(); }
+
+    previewTime += 0.06;
+    const calc = calcCustomEnemyStats();
+    drawCustomEnemyGraphic(pCtx, {
+        ...customDraft,
+        scale: Math.min(1.85, calc.scale * 1.15)
+    }, pCanvas.width / 2, pCanvas.height / 2 + 12, previewTime);
+
+    previewAnimId = requestAnimationFrame(drawEnemyPreviewLoop);
+}
+
+function toggleBuilder(force = null) {
+    if (!state.running) return;
+    const modal = document.getElementById('builder-modal');
+    const open = force !== null ? force : !modal.classList.contains('open');
+    if (open) toggleShop(false);
+    state.paused = open;
+    if (open) {
+        renderBuilderOptions();
+        modal.classList.add('open');
+        if (!previewAnimId) drawEnemyPreviewLoop();
+    } else {
+        modal.classList.remove('open');
+    }
+}
+
+// --- TOAST ---
+let toastTimer;
+function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// --- PRZYCISKI UI ---
+document.getElementById('btn-open-shop').onclick = () => toggleShop(true);
+document.getElementById('btn-close-shop').onclick = () => toggleShop(false);
+document.getElementById('btn-open-builder').onclick = () => toggleBuilder(true);
+document.getElementById('btn-close-builder').onclick = () => toggleBuilder(false);
+document.getElementById('btn-spawn-custom').onclick = spawnCustomEnemy;
+
+document.getElementById('shop-search').addEventListener('input', (e) => {
+    state.shopSearch = e.target.value;
+    renderShopItems();
+});
+
+document.getElementById('btn-quick-fuel').onclick = () => {
+    if (player.fuel >= stats.maxFuel - 0.5) {
+        showToast('⛽ Bak jest już pełny!');
+        return;
+    }
+    if (state.coins >= 10) {
+        state.coins -= 10;
+        player.fuel = stats.maxFuel;
+        sfx.fuel();
+        showToast('⛽ Bak zatankowany do pełna!');
+        updateHUD();
+        renderShopItems();
+    } else {
+        showToast('❌ Potrzebujesz 10 🪙 na tankowanie!');
+    }
+};
+
+document.getElementById('btn-quick-heal').onclick = () => {
+    if (player.hp >= stats.maxHp) {
+        showToast('❤️ Masz już pełne zdrowie!');
+        return;
+    }
+    if (state.coins >= 15) {
+        state.coins -= 15;
+        player.hp++;
+        sfx.buy();
+        showToast('❤️ Odzyskano 1 serce zdrowia!');
+        updateHUD();
+        renderShopItems();
+    } else {
+        showToast('❌ Potrzebujesz 15 🪙 na apteczkę!');
+    }
+};
+
+document.getElementById('btn-rand-name').onclick = () => {
+    const a = ['Mroczny', 'Turbo', 'Złoty', 'Pancerny', 'Kosmiczny', 'Szalony', 'Giga', 'Cyber'];
+    const b = ['Grzybo-Bot', 'Żuk-Niszczyciel', 'Frytko-Smok', 'Ziemniako-Tytan', 'Kros-Kruszyciel', 'Bomba-Boss'];
+    document.getElementById('enemy-name-input').value = `${a[Math.floor(Math.random() * a.length)]} ${b[Math.floor(Math.random() * b.length)]}`;
+};
+
+document.getElementById('btn-sound').onclick = (e) => {
+    sfx.enabled = !sfx.enabled;
+    e.target.textContent = sfx.enabled ? '🔊' : '🔇';
+};
+
+document.getElementById('btn-start-game').onclick = () => {
+    sfx.init();
+    document.getElementById('start-modal').classList.remove('open');
+    recalcStats();
+    if (player.hp <= 0) player.hp = stats.maxHp;
+    state.running = true;
+    state.paused = false;
+    buildLevel(state.level);
+};
+
+document.getElementById('btn-reset-save').onclick = () => {
+    try { localStorage.removeItem('motoZiemniakUltraSave'); } catch (e) {}
+    state.level = 1;
+    state.coins = 50;
+    state.owned.clear();
+    state.equipped = { bikeColor: '#ff5500', hat: 'none', trail: 'none', neonWheels: false, cape: false };
+    recalcStats();
+    player.hp = stats.maxHp;
+    document.getElementById('btn-reset-save').style.display = 'none';
+    showToast('🗑️ Zapis zresetowany — zaczynasz od nowa!');
+    updateHUD();
+};
+
+// --- DOPASOWANIE CANVAS DO ROZMIARU EKRANU ---
+function resizeCanvas() {
+    const wrapper = document.getElementById('game-wrapper');
+    canvas.width = wrapper.clientWidth;
+    canvas.height = wrapper.clientHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+
+window.onload = () => {
+    resizeCanvas();
+    loadGame();
+    recalcStats();
+    player.hp = stats.maxHp;
+    buildLevel(state.level);
+    gameLoop();
+};
+</script>
+</body>
+</html>

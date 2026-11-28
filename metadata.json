@@ -1,0 +1,8 @@
+{
+  "name": "Remix MotoZiemniak ULTRA: Królestwo Krosów",
+  "description": "Zręcznościowa gra motocrossowa 2D z realistyczną fizyką zawieszenia, 100 przedmiotami w sklepie, Kołem Fortuny, wyborem poziomu trudności i utrudnień oraz kreatorem wrogów.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
